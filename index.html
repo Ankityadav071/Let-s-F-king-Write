@@ -1,0 +1,2256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,interactive-widget=resizes-content">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LFWrite">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#050c18">
+<link rel="manifest" id="pwa-manifest">
+<title>Let's F*king Write</title>
+<!-- Fonts: system stack — no internet needed -->
+<style>
+/* Courier Prime fallback chain — works offline */
+@font-face{font-family:'Courier Prime';src:local('Courier Prime'),local('CourierPrime'),local('Courier New'),local('Courier');font-weight:400;font-style:normal}
+@font-face{font-family:'Courier Prime';src:local('Courier Prime Bold'),local('CourierPrime-Bold'),local('Courier New Bold');font-weight:700;font-style:normal}
+@font-face{font-family:'Courier Prime';src:local('Courier Prime Italic'),local('CourierPrime-Italic'),local('Courier New Italic');font-weight:400;font-style:italic}
+/* UI fonts — system */
+@font-face{font-family:'Rajdhani';src:local('Rajdhani'),local('Arial'),local('Helvetica Neue'),local('system-ui');font-weight:400 700}
+@font-face{font-family:'Orbitron';src:local('Orbitron'),local('Arial Black'),local('Impact');font-weight:700 900}
+@font-face{font-family:'Space Mono';src:local('Space Mono'),local('Courier New'),local('monospace');font-weight:400 700}
+</style>
+<style>
+/* ─────────────────────── RESET ─────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --sky:#38bdf8;--sky-d:#0ea5e9;--sky-l:#bae6fd;
+  --dark:#050c18;--dk2:#091525;--dk3:#0d1e30;
+  --g1:rgba(56,189,248,0.07);--g2:rgba(56,189,248,0.04);
+  --bdr:rgba(56,189,248,0.16);--bdr2:rgba(56,189,248,0.07);
+  --txt:#e8f4fb;--txt2:#7ab5d4;--txt3:#304e68;
+  --red:#f87171;--grn:#34d399;
+  --ui:'Rajdhani','Arial','Helvetica Neue',sans-serif;--mono:'Courier Prime','Courier New','Courier',monospace;
+
+  /* ── screenplay page margins (US Letter on desktop) ── */
+  --ml:1.5in; --mr:1in; --mt:1in; --mb:1in;
+  /* element indents inside the text column */
+  --ci:2.2in;   /* character from left margin */
+  --dl:0.9in;   --dr:1in;    /* dialogue L/R */
+  --pl:1.5in;   --pr:1.5in;  /* parenthetical */
+
+  --pg-ink:#0a0a0a;
+}
+html.a4{
+  --ml:32mm;--mr:25mm;--mt:25mm;--mb:25mm;
+  --ci:55mm;--dl:22mm;--dr:26mm;--pl:40mm;--pr:40mm;
+}
+
+html,body{height:100%;overflow:hidden;font-family:var(--ui);background:var(--dark);color:var(--txt);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+
+/* ─────────────────────── LOADING ─────────────────────── */
+#ld{
+  position:fixed;inset:0;z-index:9999;background:var(--dark);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;
+  transition:opacity 0.4s ease;
+}
+#ld.out{opacity:0;pointer-events:none}
+.ld-logo{
+  font-family:'Orbitron',monospace;font-size:clamp(1.6rem,7vw,2.8rem);
+  font-weight:900;color:var(--sky);text-align:center;line-height:1.15;
+  animation:pulse-glow 1.8s ease-in-out infinite alternate;
+}
+@keyframes pulse-glow{
+  from{text-shadow:0 0 15px rgba(56,189,248,.4)}
+  to  {text-shadow:0 0 45px rgba(56,189,248,1),0 0 90px rgba(56,189,248,.4)}
+}
+.ld-sub{font-family:'Space Mono',monospace;font-size:.55rem;color:var(--txt3);letter-spacing:.32em;animation:fade-up .5s .15s ease both}
+.ld-bar{width:160px;height:2px;background:rgba(56,189,248,.1);border-radius:99px;overflow:hidden;animation:fade-up .4s .1s ease both}
+.ld-fill{height:100%;width:0;background:linear-gradient(90deg,var(--sky-d),var(--sky));animation:ld-run 1.4s .2s ease forwards}
+@keyframes ld-run{to{width:100%}}
+@keyframes fade-up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* ─────────────────────── SCREENS ─────────────────────── */
+.scr{position:fixed;inset:0;display:none;flex-direction:column;overflow:hidden;z-index:10}
+.scr.on{display:flex}
+.sfwd{animation:sfwd .32s cubic-bezier(.16,1,.3,1)}
+.sbk {animation:sbk  .28s cubic-bezier(.16,1,.3,1)}
+@keyframes sfwd{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+@keyframes sbk {from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+
+/* ─────────────────────── SHARED BAR / BUTTON ─────────────────────── */
+.bar{height:52px;display:flex;align-items:center;gap:8px;padding:0 14px;border-bottom:1px solid var(--bdr2);background:var(--dark);flex-shrink:0;z-index:50}
+.bar-title{flex:1;font-size:1rem;font-weight:700;color:var(--txt);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ib{width:34px;height:34px;border-radius:9px;border:1px solid var(--bdr2);background:var(--g2);color:var(--txt2);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s;flex-shrink:0;-webkit-tap-highlight-color:transparent}
+.ib:active,.ib:hover{border-color:var(--sky);color:var(--sky)}
+.ib svg{width:15px;height:15px;pointer-events:none}
+.btn-sky{background:linear-gradient(135deg,var(--sky-d),var(--sky));color:#050e1a;font-family:var(--ui);font-weight:700;font-size:.88rem;letter-spacing:.09em;padding:11px;border:none;border-radius:9px;cursor:pointer;transition:all .18s;width:100%}
+.btn-sky:active{transform:scale(.98)}
+.btn-ghost{background:var(--dk3);border:1px solid var(--bdr);border-radius:8px;padding:8px 15px;color:var(--txt2);font-family:var(--ui);font-weight:600;font-size:.82rem;cursor:pointer;transition:all .15s}
+.btn-ghost:hover{border-color:var(--sky-d);color:var(--sky)}
+
+/* ─────────────────────── AUTH ─────────────────────── */
+#scr-auth{background:radial-gradient(ellipse 80% 45% at 50% 0%,rgba(56,189,248,.07) 0%,transparent 55%),var(--dark);align-items:center;justify-content:center;padding:20px;overflow-y:auto}
+.au-wrap{width:100%;max-width:370px}
+.au-logo{text-align:center;margin-bottom:24px}
+.au-logo-t{font-family:'Orbitron',monospace;font-size:1.2rem;font-weight:900;color:var(--sky);text-shadow:0 0 18px rgba(56,189,248,.5)}
+.au-logo-s{font-family:'Space Mono',monospace;font-size:.54rem;color:var(--txt3);letter-spacing:.28em;margin-top:5px}
+.card{background:rgba(9,18,30,.88);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid var(--bdr);border-radius:16px;padding:26px 22px;box-shadow:0 0 40px rgba(56,189,248,.04),0 20px 40px rgba(0,0,0,.5)}
+.au-tabs{display:flex;background:var(--dk3);border-radius:8px;padding:3px;margin-bottom:18px}
+.at{flex:1;padding:7px;text-align:center;border-radius:6px;font-size:.77rem;font-weight:700;letter-spacing:.09em;color:var(--txt3);cursor:pointer;transition:all .18s}
+.at.on{background:var(--g1);color:var(--sky)}
+.aform{display:flex;flex-direction:column;gap:10px}
+.aform.hide{display:none}
+.fg{display:flex;flex-direction:column;gap:4px}
+.fg label{font-size:.64rem;font-weight:700;color:var(--txt2);letter-spacing:.14em}
+.fi{background:var(--dk3);border:1px solid var(--bdr2);border-radius:8px;padding:10px 12px;color:var(--txt);font-family:'Inter',sans-serif;font-size:.86rem;outline:none;transition:all .18s;width:100%}
+.fi:focus{border-color:var(--sky-d);box-shadow:0 0 0 3px rgba(56,189,248,.08)}
+.divider{display:flex;align-items:center;gap:8px;color:var(--txt3);font-size:.67rem}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--bdr2)}
+.btn-google{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--dk3);border:1px solid var(--bdr);border-radius:8px;padding:10px;color:var(--txt);font-family:'Inter',sans-serif;font-size:.82rem;cursor:pointer;transition:all .18s;width:100%}
+.btn-google:hover{border-color:var(--sky-d)}
+.err{background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.28);border-radius:7px;padding:8px 11px;font-size:.74rem;color:var(--red);display:none}
+.err.on{display:block}
+
+/* ─────────────────────── PROJECTS ─────────────────────── */
+#scr-projects{background:var(--dark)}
+.av{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--sky-d),#6366f1);border:1px solid var(--bdr);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.68rem;color:#fff;cursor:pointer;flex-shrink:0}
+.dd{position:fixed;top:56px;right:12px;z-index:999;background:rgba(7,14,24,.98);backdrop-filter:blur(20px);border:1px solid var(--bdr);border-radius:11px;padding:4px;min-width:170px;box-shadow:0 14px 32px rgba(0,0,0,.5);display:none;flex-direction:column}
+.dd.on{display:flex}
+.dd-name{padding:8px 10px;font-size:.75rem;font-weight:700;color:var(--txt);border-bottom:1px solid var(--bdr2);margin-bottom:2px}
+.ddi{padding:7px 10px;border-radius:7px;font-size:.78rem;color:var(--txt2);cursor:pointer;display:flex;align-items:center;gap:7px;transition:all .12s}
+.ddi:hover{background:var(--g1);color:var(--txt)}
+.ddi.danger{color:var(--red)}
+.ddi svg{width:13px;height:13px;flex-shrink:0}
+.pbody{flex:1;overflow-y:auto;padding:14px}
+.pbody::-webkit-scrollbar{width:3px}
+.pbody::-webkit-scrollbar-thumb{background:var(--bdr);border-radius:99px}
+.slbl{font-size:.6rem;font-weight:700;letter-spacing:.22em;color:var(--txt3);text-transform:uppercase;margin-bottom:8px}
+.pc{background:rgba(9,18,30,.72);border:1px solid var(--bdr2);border-radius:11px;padding:13px 15px;margin-bottom:6px;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:11px;-webkit-tap-highlight-color:transparent}
+.pc:active{background:rgba(56,189,248,.04);border-color:rgba(56,189,248,.18)}
+.pc-ic{width:40px;height:40px;border-radius:8px;background:var(--g1);border:1px solid var(--bdr);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.pc-ic svg{width:17px;height:17px;color:var(--sky-d)}
+.pc-inf{flex:1;min-width:0}
+.pc-tt{font-size:.89rem;font-weight:700;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc-mt{font-size:.67rem;color:var(--txt3);margin-top:2px}
+.pc-ar svg{width:14px;height:14px;color:var(--txt3)}
+.fab{position:fixed;bottom:20px;right:16px;width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,var(--sky-d),var(--sky));border:none;color:#04101e;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 18px rgba(56,189,248,.38);transition:all .2s;z-index:200}
+.fab:active{transform:scale(.94)}
+.fab svg{width:22px;height:22px;pointer-events:none}
+
+/* ─────────────────────── STRUCTURE SCREEN ─────────────────────── */
+#scr-struct{background:var(--dark)}
+.stabs{display:flex;background:rgba(5,12,22,.92);border-bottom:1px solid var(--bdr2);flex-shrink:0}
+.stab{flex:1;padding:10px 8px;text-align:center;font-size:.77rem;font-weight:700;letter-spacing:.09em;color:var(--txt3);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s}
+.stab.on{color:var(--sky);border-bottom-color:var(--sky)}
+/* Structure list */
+.slist{flex:1;overflow-y:auto;padding:10px}
+.srow{display:flex;align-items:center;gap:13px;padding:15px 12px;border-radius:10px;cursor:pointer;transition:all .15s;-webkit-tap-highlight-color:transparent}
+.srow:active{background:rgba(56,189,248,.05)}
+.srow-ic{width:44px;height:44px;border-radius:10px;background:var(--g1);border:1px solid var(--bdr2);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.srow-ic svg{width:22px;height:22px;color:var(--txt2)}
+.srow-inf{flex:1}
+.srow-nm{font-size:.97rem;font-weight:600;color:var(--txt)}
+.srow-sub{font-size:.7rem;color:var(--txt3);margin-top:2px}
+.srow-ar svg{width:16px;height:16px;color:var(--txt3)}
+/* Parameters */
+.parbody{flex:1;overflow-y:auto;padding:14px}
+.parsec{background:rgba(9,18,30,.7);border:1px solid var(--bdr2);border-radius:11px;padding:15px;margin-bottom:11px}
+.parsec-t{font-size:.63rem;font-weight:700;letter-spacing:.16em;color:var(--txt3);text-transform:uppercase;margin-bottom:11px}
+.prow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--bdr2)}
+.prow:last-child{border-bottom:none}
+.prow-lbl{font-size:.82rem;color:var(--txt);font-weight:500}
+.prow-sub{font-size:.64rem;color:var(--txt3)}
+.prow-val{font-size:.76rem;font-weight:700;color:var(--sky);font-family:'Space Mono',monospace}
+.tog{display:flex;gap:2px;background:var(--dk3);border-radius:7px;padding:2px}
+.togo{padding:4px 10px;border-radius:5px;font-size:.69rem;font-weight:700;cursor:pointer;color:var(--txt3);transition:all .14s;white-space:nowrap}
+.togo.on{background:var(--g1);color:var(--sky)}
+.psel{background:var(--dk3);border:1px solid var(--bdr2);border-radius:7px;color:var(--txt2);font-size:.74rem;padding:5px 8px;outline:none;cursor:pointer}
+.psel:focus{border-color:var(--sky-d)}
+
+/* ─────────────────────── SECTION SCREEN ─────────────────────── */
+#scr-sec{background:var(--dark)}
+.sec-bar-title{flex:1;font-size:.97rem;font-weight:700;color:var(--txt);letter-spacing:.02em}
+
+/* ────────────────────────────────────────────────────────────────
+   PAGE VIEWER — Single flowing document like WriterDuet / Highland
+   White pages fill screen, dark separator bar between pages,
+   text just flows — no separate cards or boxes
+────────────────────────────────────────────────────────────────── */
+.page-viewer{
+  flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;
+  background:#fff;
+  scroll-behavior:smooth;
+  padding: 24px 1in 60px 1.5in;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y;
+  overscroll-behavior:contain;
+}
+.page-viewer::-webkit-scrollbar{width:5px}
+.page-viewer::-webkit-scrollbar-thumb{background:#ccc;border-radius:99px}
+
+/* ── Page break — page number above, dark bar below ── */
+.pg-break{
+  width:calc(100% + 2.5in);
+  margin: 0 0 0 -1.5in;
+  position:relative;
+  cursor:default;
+  user-select:none;
+  pointer-events:none;
+}
+/* Small page number above the bar, right-aligned (like in WriterDuet) */
+.pg-break-num{
+  display:block;
+  text-align:right;
+  padding-right:1in;
+  padding-bottom:4px;
+  font-family:var(--mono);font-size:9pt;color:#999;
+  font-weight:400;letter-spacing:.05em;
+  background:#fff;
+}
+/* The actual dark separator bar */
+.pg-break::after{
+  content:'';
+  display:block;
+  width:100%;
+  height:16px;
+  background:#2a2a2a;
+}
+/* Mobile adjustments */
+@media(max-width:600px){
+  .pg-break{width:calc(100% + 28px);margin-left:-16px}
+  .pg-break-num{padding-right:12px}
+  html.a4 .pg-break{width:calc(100% + 24px);margin-left:-14px}
+}
+
+/* ── Page counter bottom bar (like "2 of 23") ── */
+#pg-counter{
+  position:fixed;bottom:0;left:0;right:0;z-index:200;
+  height:24px;background:rgba(20,20,20,.9);
+  display:none;align-items:center;justify-content:center;
+  font-family:'Space Mono',monospace;font-size:.58rem;color:#666;
+  letter-spacing:.1em;pointer-events:none;
+}
+
+/* ─────── Screenplay element styles ─────── */
+.sln{
+  font-family:var(--mono);font-size:12pt;line-height:1.0;
+  color:#0a0a0a;outline:none;min-height:1.35em;
+  word-break:break-word;white-space:pre-wrap;
+  display:block;background:transparent;
+  -webkit-user-modify:read-write;
+  -webkit-tap-highlight-color:transparent;
+  cursor:text;
+}
+.sln:empty::before{content:attr(data-ph);color:#bbb;pointer-events:none}
+
+.sln[data-t="scene-heading"]{font-weight:700;text-transform:uppercase;margin:16px 0 6px}
+.sln[data-t="action"]{margin:4px 0}
+.sln[data-t="character"]{text-transform:uppercase;margin:10px 0 0;padding-left:2.2in}
+.sln[data-t="dialogue"]{margin:0 0 8px;padding-left:0.9in;padding-right:1in}
+.sln[data-t="parenthetical"]{margin:0;padding-left:1.5in;padding-right:1.5in}
+.sln[data-t="transition"]{text-transform:uppercase;text-align:right;margin:8px 0}
+.sln[data-t="shot"]{text-transform:uppercase;font-weight:600;margin:8px 0 4px}
+
+/* A4 overrides */
+html.a4 .page-viewer{padding:24px 25mm 60px 32mm}
+html.a4 .pg-break{width:calc(100% + 57mm);margin-left:-32mm;padding-right:25mm}
+html.a4 .sln[data-t="character"]{padding-left:55mm}
+html.a4 .sln[data-t="dialogue"]{padding-left:22mm;padding-right:26mm}
+html.a4 .sln[data-t="parenthetical"]{padding-left:40mm;padding-right:40mm}
+
+/* Mobile */
+@media(max-width:600px){
+  .page-viewer{padding:20px 12px 60px 16px}
+  .sln{font-size:11pt}
+  .sln[data-t="character"]{padding-left:80px}
+  .sln[data-t="dialogue"]{padding-left:32px;padding-right:32px}
+  .sln[data-t="parenthetical"]{padding-left:56px;padding-right:56px}
+  html.a4 .page-viewer{padding:20px 10px 60px 14px}
+}
+
+/* ─────────────────────── SCREENPLAY TOOLBAR ─────────────────────── */
+/* Matches the video: icon + label buttons in a horizontal strip */
+.sp-tb{
+  background:#111827;border-bottom:1px solid rgba(255,255,255,.07);
+  flex-shrink:0;overflow-x:auto;
+}
+.sp-tb::-webkit-scrollbar{display:none}
+.sp-tb-r1{display:flex;align-items:center;gap:0;height:44px;padding:0 4px}
+.sp-tb-r2{display:flex;align-items:center;gap:1px;height:36px;padding:0 6px;border-top:1px solid rgba(255,255,255,.05)}
+
+/* Element type buttons (like the video — icon + short text) */
+.etb{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:2px;padding:4px 9px;min-width:48px;height:40px;cursor:pointer;
+  border-right:1px solid rgba(255,255,255,.05);
+  color:#6b7280;font-family:var(--ui);font-size:.6rem;font-weight:700;letter-spacing:.05em;
+  transition:all .12s;flex-shrink:0;-webkit-tap-highlight-color:transparent;
+  background:transparent;border-top:none;border-bottom:none;border-left:none;
+}
+.etb svg{width:14px;height:14px;flex-shrink:0}
+.etb:active,.etb.on{background:rgba(56,189,248,.1);color:var(--sky)}
+.etb.on{border-bottom:2px solid var(--sky)}
+
+/* Formatting buttons row 2 */
+.ftb{
+  padding:3px 8px;border-radius:5px;border:1px solid transparent;
+  background:transparent;color:#6b7280;
+  font-family:var(--mono);font-size:.82rem;cursor:pointer;
+  transition:all .12s;display:flex;align-items:center;gap:2px;
+  flex-shrink:0;height:26px;-webkit-tap-highlight-color:transparent;
+}
+.ftb:active,.ftb.on{background:rgba(56,189,248,.1);color:var(--sky);border-color:rgba(56,189,248,.3)}
+.ftb-b{font-weight:700}.ftb-i{font-style:italic}.ftb-u{text-decoration:underline}
+.tb-sel{background:#1f2937;border:1px solid rgba(255,255,255,.1);border-radius:5px;color:#9ca3af;font-size:.68rem;padding:3px 5px;outline:none;cursor:pointer;height:24px}
+.tb-lbl{font-family:'Space Mono',monospace;font-size:.52rem;color:#4b5563;letter-spacing:.12em;padding:0 3px;flex-shrink:0}
+.tb-div{width:1px;height:14px;background:rgba(255,255,255,.08);margin:0 2px;flex-shrink:0}
+.csw{width:14px;height:14px;border-radius:3px;border:1px solid rgba(255,255,255,.15);cursor:pointer;flex-shrink:0}
+.csw-w{position:relative;display:flex;align-items:center}
+.csw-inp{position:absolute;opacity:0;inset:0;cursor:pointer}
+
+/* ─────────────────────── TITLE PAGE ─────────────────────── */
+.tp-wrap{flex:1;overflow-y:auto;background:#e8e8e8}
+.tp-page{background:#fff;width:100%;padding:var(--mt) var(--mr) var(--mb) var(--ml);min-height:90vh;display:flex;flex-direction:column}
+.tp-main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:40px 0}
+.tpf{width:100%;background:transparent;border:none;outline:none;font-family:var(--mono);color:var(--pg-ink);resize:none;overflow:hidden;text-align:center}
+.tpf-title{font-size:18pt;font-weight:700;text-transform:uppercase;text-decoration:underline;line-height:1.4}
+.tpf-std{font-size:12pt;line-height:1.8}
+.tpf-contact{font-size:11pt;line-height:1.6;text-align:left;width:100%;margin-top:auto}
+.tp-sep{width:40%;height:1px;background:#ccc;margin:6px auto}
+.tp-lbl{font-family:'Inter',sans-serif;font-size:.58rem;color:#999;letter-spacing:.2em;text-transform:uppercase;margin-bottom:3px;text-align:center}
+
+/* ─────────────────────── PROSE (Synopsis/Treatment) ─────────────────────── */
+.prose-wrap{flex:1;overflow-y:auto;background:#e8e8e8;display:flex;flex-direction:column;align-items:center}
+.prose-page{background:#fff;width:100%;max-width:8.5in;padding:var(--mt) var(--mr) var(--mb) var(--ml);min-height:90vh;box-shadow:0 2px 20px rgba(0,0,0,.15)}
+.prose-head{font-family:var(--mono);font-size:14pt;font-weight:700;text-align:center;text-transform:uppercase;letter-spacing:.07em;color:var(--pg-ink);margin-bottom:24px}
+.prose-area{width:100%;background:transparent;border:none;outline:none;font-family:var(--mono);font-size:12pt;color:var(--pg-ink);resize:none;line-height:1.8;min-height:400px}
+.prose-area::placeholder{color:#bbb}
+
+/* ─────────────────────── STATISTICS ─────────────────────── */
+.stats-tabs{display:flex;border-bottom:1px solid var(--bdr2);background:rgba(5,12,22,.92);flex-shrink:0}
+.stst{flex:1;padding:9px 2px;text-align:center;font-size:.63rem;font-weight:700;letter-spacing:.09em;color:var(--txt3);cursor:pointer;border-bottom:2px solid transparent;transition:all .12s}
+.stst.on{color:var(--sky);border-bottom-color:var(--sky)}
+.stats-body{flex:1;overflow-y:auto;padding:15px 12px}
+.stats-body::-webkit-scrollbar{width:3px}
+.stats-body::-webkit-scrollbar-thumb{background:var(--bdr);border-radius:99px}
+.st-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.st-card{background:rgba(9,18,30,.8);border:1px solid var(--bdr2);border-radius:9px;padding:12px 11px}
+.st-lbl{font-size:.58rem;color:var(--txt3);letter-spacing:.16em;text-transform:uppercase;margin-bottom:4px}
+.st-val{font-size:1.35rem;font-weight:700;color:var(--sky);font-family:'Orbitron',monospace}
+.st-sub{font-size:.63rem;color:var(--txt3);margin-top:2px}
+.st-hd{font-size:.58rem;font-weight:700;letter-spacing:.16em;color:var(--txt3);text-transform:uppercase;margin:10px 0 7px}
+.st-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--bdr2);font-size:.76rem}
+.st-row:last-child{border-bottom:none}
+.st-rl{color:var(--txt2)}.st-rv{color:var(--sky);font-weight:700;font-family:'Space Mono',monospace;font-size:.71rem}
+.ch-card{background:rgba(9,18,30,.7);border:1px solid var(--bdr2);border-radius:8px;padding:8px 10px;margin-bottom:5px}
+.ch-name{font-size:.79rem;font-weight:700;color:var(--txt);text-transform:uppercase}
+.ch-bar{height:3px;background:var(--bdr2);border-radius:99px;margin:5px 0 3px}
+.ch-fill{height:100%;background:linear-gradient(90deg,var(--sky-d),var(--sky));border-radius:99px;transition:width .6s ease}
+.ch-cnt{font-size:.63rem;color:var(--txt3)}
+
+/* ─────────────────────── SUGGESTIONS ─────────────────────── */
+#sg{position:fixed;z-index:9100;background:rgba(4,10,20,.98);backdrop-filter:blur(18px);border:1px solid var(--bdr);border-radius:9px;padding:4px;min-width:150px;max-width:270px;display:none;flex-direction:column;gap:1px;box-shadow:0 8px 26px rgba(0,0,0,.65);max-height:190px;overflow-y:auto}
+#sg::-webkit-scrollbar{width:2px}
+.sgi{padding:6px 9px;border-radius:5px;font-size:.73rem;color:var(--txt2);cursor:pointer;font-family:'Space Mono',monospace;display:flex;align-items:center;justify-content:space-between;gap:5px;transition:background .09s}
+.sgi:hover,.sgi.hi{background:rgba(56,189,248,.1);color:var(--sky)}
+.sgtag{font-size:.52rem;background:var(--dk3);padding:2px 4px;border-radius:3px;color:var(--txt3);letter-spacing:.08em;text-transform:uppercase;flex-shrink:0}
+
+/* ─────────────────────── MODALS ─────────────────────── */
+.mbg{position:fixed;inset:0;z-index:9200;background:rgba(0,0,0,.7);backdrop-filter:blur(4px);display:none;align-items:flex-end;justify-content:center;padding:0}
+.mbg.on{display:flex}
+.mbox{background:rgba(8,16,27,.98);border:1px solid var(--bdr);border-radius:16px 16px 0 0;padding:22px 20px 32px;width:100%;max-width:520px;box-shadow:0 -10px 40px rgba(0,0,0,.5);animation:mup .28s cubic-bezier(.16,1,.3,1)}
+@keyframes mup{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.mbox-center{border-radius:14px;animation:sfwd .28s cubic-bezier(.16,1,.3,1)}
+.mbg.center{align-items:center;padding:16px}
+.mt{font-size:.9rem;font-weight:700;color:var(--sky);letter-spacing:.05em;margin-bottom:14px;display:flex;align-items:center;gap:6px}
+.mt svg{width:14px;height:14px;flex-shrink:0}
+.mb{display:flex;flex-direction:column;gap:8px}
+.mf{display:flex;gap:6px;margin-top:14px;justify-content:flex-end}
+.ml-lbl{font-size:.64rem;font-weight:700;color:var(--txt2);letter-spacing:.12em;margin-bottom:3px;display:block}
+.btn-sm-sky{background:linear-gradient(135deg,var(--sky-d),var(--sky));color:#050e1a;border:none;border-radius:8px;padding:9px 17px;font-family:var(--ui);font-weight:700;font-size:.82rem;letter-spacing:.07em;cursor:pointer;transition:all .16s}
+.btn-sm-sky:hover{transform:translateY(-1px)}
+.tg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tc{background:var(--dk3);border:1px solid var(--bdr2);border-radius:8px;padding:12px 8px;cursor:pointer;transition:all .16s;text-align:center}
+.tc:hover{border-color:var(--sky)}
+.tc-ic{font-size:1.2rem;margin-bottom:4px}
+.tc-nm{font-size:.74rem;font-weight:700;color:var(--txt)}
+.tc-ds{font-size:.61rem;color:var(--txt3);margin-top:1px}
+.eo{display:flex;align-items:center;gap:10px;padding:9px 11px;background:var(--dk3);border:1px solid var(--bdr2);border-radius:8px;cursor:pointer;transition:all .16s}
+.eo:hover{border-color:var(--sky)}
+.eo-ic{width:30px;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.eo-nm{font-size:.79rem;font-weight:700;color:var(--txt)}
+.eo-ds{font-size:.63rem;color:var(--txt3);margin-top:1px}
+
+/* ─────────────────────── TOAST ─────────────────────── */
+#tw{position:fixed;bottom:36px;right:12px;z-index:9999;display:flex;flex-direction:column;gap:5px;pointer-events:none}
+.toast{background:rgba(5,10,20,.97);backdrop-filter:blur(14px);border:1px solid var(--bdr);border-radius:8px;padding:8px 12px;font-size:.77rem;color:var(--txt);max-width:250px;display:flex;align-items:center;gap:7px;box-shadow:0 4px 16px rgba(0,0,0,.4);animation:tIn .22s ease,tOut .22s 2.8s forwards}
+.toast.ok{border-color:rgba(52,211,153,.3)}.toast.ok svg{color:var(--grn)}
+.toast.err{border-color:rgba(248,113,113,.3)}.toast.err svg{color:var(--red)}
+.toast svg{width:12px;height:12px;flex-shrink:0}
+@keyframes tIn{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
+@keyframes tOut{to{opacity:0;transform:translateX(12px)}}
+.offpill{position:fixed;top:56px;left:50%;transform:translateX(-50%);background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.26);border-radius:99px;padding:3px 12px;font-size:.63rem;color:var(--red);font-family:'Space Mono',monospace;z-index:400;display:none}
+*{scrollbar-width:thin;scrollbar-color:var(--bdr) transparent}
+
+/* ─── STATUS BAR (word count + element type + autosave) ─── */
+#sp-status{
+  flex-shrink:0;height:26px;background:#111827;
+  border-top:1px solid rgba(255,255,255,.06);
+  display:none;align-items:center;gap:0;overflow:hidden;
+  font-family:'Space Mono',monospace;font-size:.58rem;color:#4b5563;
+  position:relative;z-index:10;
+}
+.sb-item{padding:0 10px;border-right:1px solid rgba(255,255,255,.05);height:100%;display:flex;align-items:center;gap:4px;white-space:nowrap}
+.sb-item.sky{color:var(--sky)}
+.sb-sep{flex:1}
+.sb-save{padding:0 10px;display:flex;align-items:center;gap:4px;color:#374151;transition:color .3s}
+.sb-save.on{color:var(--grn)}
+
+/* ─── NIGHT MODE toggle for page ─── */
+.page-viewer.night{background:#1a1a1a}
+.page-viewer.night .sln{color:#e8e0d0!important}
+.page-viewer.night .pg-break::after{background:#111}
+.page-viewer.night .pg-break-num{color:#666!important}
+.page-viewer.night .pg-break-num{background:#1a1a1a;color:#555}
+
+/* ─── FIND & REPLACE PANEL ─── */
+#find-panel{
+  position:fixed;top:52px;right:0;z-index:600;
+  background:rgba(5,12,22,.97);backdrop-filter:blur(16px);
+  border:1px solid var(--bdr);border-top:none;border-right:none;
+  border-radius:0 0 0 12px;padding:10px 12px;
+  display:none;flex-direction:column;gap:6px;min-width:260px;
+  box-shadow:-4px 4px 20px rgba(0,0,0,.4);
+}
+#find-panel.on{display:flex}
+.fp-row{display:flex;gap:5px;align-items:center}
+.fp-inp{flex:1;background:var(--dk3);border:1px solid var(--bdr2);border-radius:6px;padding:6px 9px;color:var(--txt);font-size:.76rem;outline:none;font-family:var(--mono)}
+.fp-inp:focus{border-color:var(--sky-d)}
+.fp-btn{background:var(--dk3);border:1px solid var(--bdr2);border-radius:6px;padding:5px 8px;color:var(--txt2);font-size:.65rem;cursor:pointer;white-space:nowrap;font-family:var(--ui);font-weight:700;transition:all .12s}
+.fp-btn:hover{border-color:var(--sky);color:var(--sky)}
+.fp-count{font-size:.62rem;color:var(--txt3);font-family:'Space Mono',monospace;padding:0 2px}
+.fp-close{color:var(--txt3);cursor:pointer;padding:2px 4px;border-radius:4px;font-size:.75rem}
+.fp-close:hover{color:var(--red)}
+.hl-match{background:rgba(251,191,36,.35);border-radius:2px}
+.hl-match.current{background:rgba(251,191,36,.8);outline:2px solid #fbbf24}
+
+/* ─── SCENE NAVIGATOR DRAWER ─── */
+#scene-nav{
+  position:fixed;top:52px;left:0;bottom:28px;z-index:400;
+  width:240px;background:rgba(5,12,22,.97);backdrop-filter:blur(16px);
+  border-right:1px solid var(--bdr);
+  display:none;flex-direction:column;
+  transform:translateX(-100%);transition:transform .26s cubic-bezier(.16,1,.3,1);
+  box-shadow:4px 0 20px rgba(0,0,0,.4);
+}
+#scene-nav.on{display:flex;transform:translateX(0)}
+.sn-head{padding:11px 12px;border-bottom:1px solid var(--bdr2);font-size:.72rem;font-weight:700;color:var(--sky);letter-spacing:.12em;display:flex;align-items:center;justify-content:space-between}
+.sn-close{cursor:pointer;color:var(--txt3);padding:2px 5px;border-radius:4px}
+.sn-close:hover{color:var(--txt)}
+.sn-list{flex:1;overflow-y:auto;padding:6px 4px}
+.sn-list::-webkit-scrollbar{width:3px}
+.sn-list::-webkit-scrollbar-thumb{background:var(--bdr);border-radius:99px}
+.sn-item{padding:8px 10px;border-radius:7px;cursor:pointer;transition:all .12s}
+.sn-item:hover{background:var(--g1)}
+.sn-num{font-size:.56rem;color:var(--txt3);font-family:'Space Mono',monospace;margin-bottom:2px}
+.sn-txt{font-size:.72rem;color:var(--txt);font-family:var(--mono);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sn-empty{padding:20px 12px;font-size:.72rem;color:var(--txt3);text-align:center}
+
+/* ─── TIPS / CHEAT SHEET PANEL ─── */
+#tips-panel{
+  position:fixed;bottom:24px;left:0;right:0;z-index:450;
+  background:rgba(5,12,22,.98);backdrop-filter:blur(16px);
+  border-top:1px solid var(--bdr);
+  display:none;flex-direction:column;max-height:55vh;
+  box-shadow:0 -6px 24px rgba(0,0,0,.5);
+}
+#tips-panel.on{display:flex}
+.tp-hd{padding:10px 14px;border-bottom:1px solid var(--bdr2);display:flex;align-items:center;justify-content:space-between}
+.tp-hd-t{font-size:.72rem;font-weight:700;color:var(--sky);letter-spacing:.1em}
+.tp-hd-cls{cursor:pointer;color:var(--txt3);padding:2px 6px;border-radius:4px;font-size:.75rem}
+.tp-hd-cls:hover{color:var(--txt)}
+.tp-body{overflow-y:auto;padding:10px 12px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:480px){.tp-body{grid-template-columns:1fr}}
+.tp-card{background:var(--dk3);border:1px solid var(--bdr2);border-radius:8px;padding:9px 10px}
+.tp-el{font-size:.7rem;font-weight:700;color:var(--sky);font-family:'Space Mono',monospace;margin-bottom:4px}
+.tp-desc{font-size:.67rem;color:var(--txt2);line-height:1.5}
+.tp-ex{font-size:.64rem;color:var(--txt3);font-family:var(--mono);margin-top:4px;padding:3px 6px;background:rgba(0,0,0,.2);border-radius:4px}
+
+/* ─── CONTEXT MENU (right-click on line) ─── */
+#ctx{
+  position:fixed;z-index:9000;background:rgba(4,10,20,.98);backdrop-filter:blur(18px);
+  border:1px solid var(--bdr);border-radius:9px;padding:4px;min-width:160px;
+  box-shadow:0 8px 26px rgba(0,0,0,.65);display:none;flex-direction:column;gap:1px;
+}
+#ctx.on{display:flex}
+.ctx-i{padding:7px 10px;border-radius:6px;font-size:.76rem;color:var(--txt2);cursor:pointer;display:flex;align-items:center;gap:7px;transition:background .09s;font-family:var(--ui);font-weight:600}
+.ctx-i:hover{background:rgba(56,189,248,.1);color:var(--sky)}
+.ctx-i.danger{color:var(--red)}
+.ctx-i svg{width:12px;height:12px;flex-shrink:0}
+.ctx-sep{height:1px;background:var(--bdr2);margin:2px 0}
+
+/* ─── NOTES / COMMENTS on lines ─── */
+.sln[data-note]::after{
+  content:'📝';font-size:9px;position:absolute;right:-18px;top:0;
+  cursor:pointer;opacity:.6;
+}
+.sln{position:relative}
+.note-bubble{
+  position:fixed;z-index:8000;background:rgba(251,191,36,.12);
+  border:1px solid rgba(251,191,36,.3);border-radius:8px;padding:8px 10px;
+  max-width:200px;font-size:.7rem;color:#fbbf24;
+  box-shadow:0 4px 14px rgba(0,0,0,.4);pointer-events:none;
+}
+
+/* ─── TOOLBAR IMPROVEMENTS ─── */
+.sp-tb-r1{overflow-x:auto;scrollbar-width:none}
+.sp-tb-r1::-webkit-scrollbar{display:none}
+
+/* ─── UNDO/REDO VISUAL FEEDBACK ─── */
+@keyframes flash-undo{0%,100%{background:transparent}50%{background:rgba(56,189,248,.08)}}
+.page-viewer.flash{animation:flash-undo .25s ease}
+
+</style>
+</head>
+<body>
+
+<!-- ══════════ LOADING ══════════ -->
+<div id="ld">
+  <div class="ld-logo">LET'S<br>F*KING WRITE</div>
+  <div class="ld-bar"><div class="ld-fill"></div></div>
+  <div class="ld-sub">PROFESSIONAL SCREENPLAY EDITOR</div>
+</div>
+
+<!-- ══════════ AUTH ══════════ -->
+<div class="scr" id="scr-auth">
+  <div class="au-wrap">
+    <div class="au-logo">
+      <div class="au-logo-t">LET'S F*KING WRITE</div>
+      <div class="au-logo-s">SCREENPLAY EDITOR</div>
+    </div>
+    <div class="card">
+      <div class="au-tabs">
+        <div class="at on" id="at-li" onclick="authTab('li')">LOGIN</div>
+        <div class="at" id="at-rg" onclick="authTab('rg')">REGISTER</div>
+      </div>
+      <div id="auth-err" class="err"></div>
+      <div class="aform" id="form-li">
+        <div class="fg"><label>USERNAME OR EMAIL</label><input class="fi" id="li-u" type="text" placeholder="Username or email" autocomplete="username"></div>
+        <div class="fg"><label>PASSWORD</label><input class="fi" id="li-p" type="password" placeholder="Password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+        <button class="btn-sky" onclick="doLogin()">SIGN IN</button>
+        <div class="divider">or</div>
+        <button class="btn-google" onclick="doGoogle()">
+          <svg width="16" height="16" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+          Continue with Google
+        </button>
+      </div>
+      <div class="aform hide" id="form-rg">
+        <div class="fg"><label>DISPLAY NAME</label><input class="fi" id="rg-n" type="text" placeholder="Your name" autocomplete="name"></div>
+        <div class="fg"><label>USERNAME</label><input class="fi" id="rg-u" type="text" placeholder="letters, numbers, _" autocomplete="username"></div>
+        <div class="fg"><label>EMAIL</label><input class="fi" id="rg-e" type="email" placeholder="you@email.com" autocomplete="email"></div>
+        <div class="fg"><label>PASSWORD</label><input class="fi" id="rg-p" type="password" placeholder="Min 6 chars" autocomplete="new-password" onkeydown="if(event.key==='Enter')doRegister()"></div>
+        <button class="btn-sky" onclick="doRegister()">CREATE ACCOUNT</button>
+        <div class="divider">or</div>
+        <button class="btn-google" onclick="doGoogle()">
+          <svg width="16" height="16" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+          Continue with Google
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ PROJECTS ══════════ -->
+<div class="scr" id="scr-proj">
+  <div class="bar">
+    <span class="bar-title" style="font-family:'Orbitron',monospace;font-size:.85rem;color:var(--sky)">LFW</span>
+    <div class="ib" id="install-btn" onclick="installPWA()" title="Install App" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><path d="M12 2v13M8 11l4 4 4-4"/><path d="M4 18h16"/></svg></div>
+    <div class="ib" onclick="openTmpl()" title="Templates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div>
+    <div class="av" id="av-btn" onclick="toggleDD()"><span id="av-init">U</span></div>
+  </div>
+  <div class="dd" id="av-dd">
+    <div class="dd-name" id="dd-name">User</div>
+    <div class="ddi" onclick="openSettings()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>Settings</div>
+    <div class="ddi danger" onclick="doLogout()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Log Out</div>
+  </div>
+  <div class="pbody">
+    <div class="slbl">MY SCRIPTS</div>
+    <div id="proj-list"></div>
+    <div style="height:72px"></div>
+  </div>
+  <button class="fab" onclick="newProject()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+  </button>
+</div>
+
+<!-- ══════════ STRUCTURE ══════════ -->
+<div class="scr" id="scr-struct">
+  <div class="bar">
+    <button class="ib" onclick="goProjects()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg></button>
+    <input class="bar-title" id="struct-title" type="text" style="background:transparent;border:none;outline:none;font-family:var(--ui);font-weight:700;color:var(--txt)" placeholder="Script title…" oninput="onTitleChange()" onchange="onTitleChange()">
+    <div class="ib" onclick="saveNow();toast('Saved ✓','ok')" title="Save"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></div>
+    <div class="ib" onclick="openExport()" title="Export"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div>
+  </div>
+  <div class="stabs">
+    <div class="stab on" id="stab-s" onclick="swStab('s')">STRUCTURE</div>
+    <div class="stab" id="stab-p" onclick="swStab('p')">PARAMETERS</div>
+  </div>
+  <div class="slist" id="slist-view">
+    <div class="srow" onclick="openSec('title')">
+      <div class="srow-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 19V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M9 7h6M9 11h4"/></svg></div>
+      <div class="srow-inf"><div class="srow-nm">Title page</div><div class="srow-sub">Title, author, contact</div></div>
+      <div class="srow-ar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg></div>
+    </div>
+    <div class="srow" onclick="openSec('synopsis')">
+      <div class="srow-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="7" y1="8" x2="17" y2="8"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="7" y1="16" x2="13" y2="16"/></svg></div>
+      <div class="srow-inf"><div class="srow-nm">Synopsis</div><div class="srow-sub">Brief story summary</div></div>
+      <div class="srow-ar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg></div>
+    </div>
+    <div class="srow" onclick="openSec('treatment')">
+      <div class="srow-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="11" x2="16" y2="11"/><line x1="8" y1="15" x2="13" y2="15"/><line x1="8" y1="19" x2="11" y2="19"/></svg></div>
+      <div class="srow-inf"><div class="srow-nm">Treatment</div><div class="srow-sub">Scene-by-scene breakdown</div></div>
+      <div class="srow-ar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg></div>
+    </div>
+    <div class="srow" onclick="openSec('screenplay')">
+      <div class="srow-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></div>
+      <div class="srow-inf"><div class="srow-nm">Screenplay</div><div class="srow-sub" id="spg-sub">0 pages</div></div>
+      <div class="srow-ar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg></div>
+    </div>
+    <div class="srow" onclick="openSec('stats')">
+      <div class="srow-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div>
+      <div class="srow-inf"><div class="srow-nm">Statistics</div><div class="srow-sub">Words, scenes, characters</div></div>
+      <div class="srow-ar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg></div>
+    </div>
+  </div>
+  <div class="parbody" id="par-view" style="display:none">
+    <div class="parsec">
+      <div class="parsec-t">PAGE FORMAT</div>
+      <div class="prow">
+        <div><div class="prow-lbl">Format</div><div class="prow-sub" id="par-sz">8.5 × 11 in</div></div>
+        <div class="tog">
+          <div class="togo on" id="tog-us" onclick="setPgFmt('us')">US Letter</div>
+          <div class="togo" id="tog-a4" onclick="setPgFmt('a4')">A4</div>
+        </div>
+      </div>
+    </div>
+    <div class="parsec">
+      <div class="parsec-t">TYPOGRAPHY</div>
+      <div class="prow">
+        <div class="prow-lbl">Font</div>
+        <select class="psel" id="par-font" onchange="changeFont(this.value)">
+          <option value="'Courier Prime',monospace">Courier Prime</option>
+          <option value="'Space Mono',monospace">Space Mono</option>
+          <option value="'Courier New',monospace">Courier New</option>
+        </select>
+      </div>
+      <div class="prow">
+        <div class="prow-lbl">Font Size</div>
+        <select class="psel" id="par-size" onchange="changeFontSize(this.value)">
+          <option value="11pt">11pt</option>
+          <option value="12pt" selected>12pt</option>
+          <option value="13pt">13pt</option>
+        </select>
+      </div>
+    </div>
+    <div class="parsec">
+      <div class="parsec-t">SCRIPT INFO</div>
+      <div class="prow"><div class="prow-lbl">Created</div><div class="prow-val" id="par-cdate">—</div></div>
+      <div class="prow"><div class="prow-lbl">Last Saved</div><div class="prow-val" id="par-sdate">—</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ SECTION EDITOR ══════════ -->
+<div class="scr" id="scr-sec">
+  <div class="bar">
+    <button class="ib" onclick="goStruct()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg></button>
+    <span class="sec-bar-title" id="sec-title">Screenplay</span>
+    <div class="ib" onclick="saveNow();toast('Saved ✓','ok')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></div>
+  </div>
+  <div id="sec-content" style="flex:1;display:flex;flex-direction:column;overflow:hidden;min-height:0;position:relative"></div>
+  <!-- Find & Replace — outside sec-content so it survives c.innerHTML='' -->
+  <div id="find-panel">
+    <div class="fp-row">
+      <span style="font-size:.6rem;color:var(--txt3);font-family:'Space Mono',monospace;letter-spacing:.1em">FIND</span>
+      <input class="fp-inp" id="fp-find" placeholder="Search…" oninput="doFind()" onkeydown="fpKey(event)">
+      <span class="fp-count" id="fp-count"></span>
+      <span class="fp-close" onclick="closeFind()">✕</span>
+    </div>
+    <div class="fp-row">
+      <span style="font-size:.6rem;color:var(--txt3);font-family:'Space Mono',monospace;letter-spacing:.1em">REPLACE</span>
+      <input class="fp-inp" id="fp-rep" placeholder="Replace with…">
+      <button class="fp-btn" onclick="doReplace()">Replace</button>
+      <button class="fp-btn" onclick="doReplaceAll()">All</button>
+    </div>
+    <div class="fp-row">
+      <button class="fp-btn" onclick="findPrev()">↑ Prev</button>
+      <button class="fp-btn" onclick="findNext()">↓ Next</button>
+      <label style="display:flex;align-items:center;gap:4px;font-size:.62rem;color:var(--txt3);cursor:pointer;margin-left:4px">
+        <input type="checkbox" id="fp-case" onchange="doFind()" style="cursor:pointer"> Case
+      </label>
+      <label style="display:flex;align-items:center;gap:4px;font-size:.62rem;color:var(--txt3);cursor:pointer;margin-left:4px">
+        <input type="checkbox" id="fp-whole" onchange="doFind()" style="cursor:pointer"> Word
+      </label>
+    </div>
+  </div>
+  <!-- Scene Navigator -->
+  <div id="scene-nav">
+    <div class="sn-head">
+      <span>SCENES</span>
+      <span class="sn-close" onclick="toggleSceneNav(false)">✕</span>
+    </div>
+    <div class="sn-list" id="sn-list"></div>
+  </div>
+  <!-- Tips Panel -->
+  <div id="tips-panel">
+    <div class="tp-hd">
+      <span class="tp-hd-t">📖 SCREENPLAY ELEMENTS GUIDE</span>
+      <span class="tp-hd-cls" onclick="toggleTips(false)">✕</span>
+    </div>
+    <div class="tp-body">
+      <div class="tp-card"><div class="tp-el">SCENE HEADING</div><div class="tp-desc">Opens every new scene. Always INT. or EXT., then location, then time.</div><div class="tp-ex">INT. KITCHEN - DAY</div></div>
+      <div class="tp-card"><div class="tp-el">ACTION</div><div class="tp-desc">What we see and hear. Present tense, visual language only. No internal thoughts.</div><div class="tp-ex">JOHN crosses the room slowly.</div></div>
+      <div class="tp-card"><div class="tp-el">CHARACTER</div><div class="tp-desc">Centered, UPPERCASE. Who is speaking. First intro includes brief description.</div><div class="tp-ex">PRIYA (V.O.)</div></div>
+      <div class="tp-card"><div class="tp-el">DIALOGUE</div><div class="tp-desc">What the character says. Keep it concise. Subtext matters more than text.</div><div class="tp-ex">I never said I loved you.</div></div>
+      <div class="tp-card"><div class="tp-el">PARENTHETICAL</div><div class="tp-desc">Delivery note under character name. Use sparingly — only when necessary.</div><div class="tp-ex">(whispering)</div></div>
+      <div class="tp-card"><div class="tp-el">TRANSITION</div><div class="tp-desc">How we move between scenes. Most modern scripts omit these; CUT TO: is default.</div><div class="tp-ex">DISSOLVE TO:</div></div>
+      <div class="tp-card"><div class="tp-el">SHOT</div><div class="tp-desc">Camera direction — use rarely. Directors prefer to decide this themselves.</div><div class="tp-ex">CLOSE ON: the door handle.</div></div>
+      <div class="tp-card" style="background:rgba(56,189,248,.04);border-color:rgba(56,189,248,.15)"><div class="tp-el" style="color:#fbbf24">⌨️ SHORTCUTS</div><div class="tp-desc">Tab = cycle type · Enter = next element<br>Ctrl+1-6 = set type · Ctrl+S = save<br>Ctrl+F = find · Ctrl+Z = undo<br>Ctrl+B/I/U = bold/italic/underline</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ MODALS ══════════ -->
+<div class="mbg center" id="m-new">
+  <div class="mbox mbox-center" style="max-width:400px">
+    <div class="mt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>NEW SCRIPT</div>
+    <div class="mb">
+      <span class="ml-lbl">TITLE</span>
+      <input class="fi" id="new-t" type="text" placeholder="Untitled Script" maxlength="120" onkeydown="if(event.key==='Enter')confirmNew()">
+    </div>
+    <div class="mf">
+      <button class="btn-ghost" onclick="closeMod('m-new')">CANCEL</button>
+      <button class="btn-sm-sky" onclick="confirmNew()">CREATE</button>
+    </div>
+  </div>
+</div>
+
+<div class="mbg" id="m-tmpl">
+  <div class="mbox">
+    <div class="mt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Choose a Template</div>
+    <div class="tg">
+      <div class="tc" onclick="applyTmpl('feature')"><div class="tc-ic">🎬</div><div class="tc-nm">Feature Film</div><div class="tc-ds">3-act structure</div></div>
+      <div class="tc" onclick="applyTmpl('tv30')"><div class="tc-ic">📺</div><div class="tc-nm">TV 30 Min</div><div class="tc-ds">Half-hour</div></div>
+      <div class="tc" onclick="applyTmpl('tv60')"><div class="tc-ic">🎭</div><div class="tc-nm">TV 60 Min</div><div class="tc-ds">One-hour drama</div></div>
+      <div class="tc" onclick="applyTmpl('short')"><div class="tc-ic">⚡</div><div class="tc-nm">Short Film</div><div class="tc-ds">Under 15 min</div></div>
+      <div class="tc" onclick="applyTmpl('doc')"><div class="tc-ic">📷</div><div class="tc-nm">Documentary</div><div class="tc-ds">Non-fiction</div></div>
+      <div class="tc" onclick="applyTmpl('blank')"><div class="tc-ic">📄</div><div class="tc-nm">Blank</div><div class="tc-ds">Start fresh</div></div>
+    </div>
+    <div class="mf"><button class="btn-ghost" onclick="closeMod('m-tmpl')">CANCEL</button></div>
+  </div>
+</div>
+
+<div class="mbg" id="m-export">
+  <div class="mbox">
+    <div class="mt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>EXPORT</div>
+    <div class="mb">
+      <div class="eo" onclick="doExport('pdf')"><div class="eo-ic" style="background:rgba(248,113,113,.1)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div><div><div class="eo-nm">PDF</div><div class="eo-ds">Print-ready · All sections</div></div></div>
+      <div class="eo" onclick="doExport('txt')"><div class="eo-ic" style="background:rgba(52,211,153,.1)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><line x1="9" y1="9" x2="15" y2="9"/><line x1="9" y1="13" x2="15" y2="13"/></svg></div><div><div class="eo-nm">Plain Text (.txt)</div><div class="eo-ds">Combined sections</div></div></div>
+      <div class="eo" onclick="doExport('fountain')"><div class="eo-ic" style="background:rgba(251,191,36,.1)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg></div><div><div class="eo-nm">Fountain (.fountain)</div><div class="eo-ds">Open screenplay format</div></div></div>
+      <div class="eo" onclick="doExport('fdx')"><div class="eo-ic" style="background:rgba(56,189,248,.1)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg></div><div><div class="eo-nm">Final Draft (.fdx)</div><div class="eo-ds">Final Draft compatible</div></div></div>
+      <div class="eo" onclick="doExport('html')"><div class="eo-ic" style="background:rgba(167,139,250,.1)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></div><div><div class="eo-nm">HTML</div><div class="eo-ds">Self-contained web file</div></div></div>
+    </div>
+    <div class="mf"><button class="btn-ghost" onclick="closeMod('m-export')">CANCEL</button></div>
+  </div>
+</div>
+
+<div class="mbg center" id="m-settings">
+  <div class="mbox mbox-center" style="max-width:380px">
+    <div class="mt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>SETTINGS</div>
+    <div class="mb">
+      <span class="ml-lbl">CHANGE PASSWORD</span>
+      <input class="fi" id="s-np" type="password" placeholder="New password">
+      <input class="fi" id="s-cp" type="password" placeholder="Confirm password" style="margin-top:6px">
+      <button class="btn-sm-sky" onclick="changePw()" style="margin-top:4px">UPDATE PASSWORD</button>
+    </div>
+    <div class="mf"><button class="btn-ghost" onclick="closeMod('m-settings')">CLOSE</button></div>
+  </div>
+</div>
+
+<div id="sg"></div>
+<div class="offpill" id="offpill">⚡ OFFLINE</div>
+<div id="tw"></div>
+<div id="pg-counter">1 of 1</div>
+<!-- Context menu — always in DOM -->
+<div id="ctx">
+  <div class="ctx-i" onclick="ctxSetType('scene-heading')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="8" width="20" height="4" rx="1"/></svg>Scene Heading</div>
+  <div class="ctx-i" onclick="ctxSetType('action')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="11" x2="21" y2="11"/><line x1="3" y1="16" x2="14" y2="16"/></svg>Action</div>
+  <div class="ctx-i" onclick="ctxSetType('character')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>Character</div>
+  <div class="ctx-i" onclick="ctxSetType('dialogue')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Dialogue</div>
+  <div class="ctx-i" onclick="ctxSetType('parenthetical')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3C6.24 3 4 6.13 4 12c0 5.87 2.24 9 5 9"/><path d="M15 3c2.76 0 5 3.13 5 9 0 5.87-2.24 9-5 9"/></svg>Parenthetical</div>
+  <div class="ctx-i" onclick="ctxSetType('transition')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="14 2 18 6 14 10"/><path d="M6 18h8a4 4 0 0 0 4-4V6"/></svg>Transition</div>
+  <div class="ctx-sep"></div>
+  <div class="ctx-i" onclick="ctxAddNote()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>Add Note</div>
+  <div class="ctx-i" onclick="ctxDupLine()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Duplicate Line</div>
+  <div class="ctx-sep"></div>
+  <div class="ctx-i danger" onclick="ctxDelLine()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>Delete Line</div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════
+   PWA — Service Worker + Manifest for offline use
+═══════════════════════════════════════════════════ */
+(function(){
+  // Inline manifest
+  const manifest={
+    name:"Let's F*king Write",short_name:"LFWrite",
+    description:"Professional screenplay editor",
+    start_url:".",display:"standalone",
+    background_color:"#050c18",theme_color:"#38bdf8",
+    orientation:"portrait-primary",
+    icons:[
+      {src:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='80' fill='%23050c18'/%3E%3Ctext x='256' y='340' text-anchor='middle' font-family='Arial Black,Impact' font-weight='900' font-size='260' fill='%2338bdf8'%3ELF%3C/text%3E%3C/svg%3E",sizes:"512x512",type:"image/svg+xml",purpose:"any maskable"}
+    ]
+  };
+  const blob=new Blob([JSON.stringify(manifest)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  document.getElementById('pwa-manifest').href=url;
+  // Service Worker for offline caching
+  if('serviceWorker' in navigator){
+    const swCode=`
+const CACHE='lfw-v3';
+const SHELL=[self.location.pathname||'/'];
+self.addEventListener('install',e=>{
+  e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()));
+});
+self.addEventListener('activate',e=>{
+  e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
+});
+self.addEventListener('fetch',e=>{
+  e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(resp=>{
+    if(resp&&resp.status===200&&resp.type==='basic'){
+      const clone=resp.clone();
+      caches.open(CACHE).then(c=>c.put(e.request,clone));
+    }
+    return resp;
+  }).catch(()=>caches.match('/'))));
+});`;
+    const swBlob=new Blob([swCode],{type:'application/javascript'});
+    const swUrl=URL.createObjectURL(swBlob);
+    navigator.serviceWorker.register(swUrl).catch(()=>{});
+  }
+})();
+
+/* ═══════════════════════════════════════════════════
+   STORAGE  — with quota-safe fallback
+═══════════════════════════════════════════════════ */
+const S={
+  get(k){try{const v=localStorage.getItem(k);return v?JSON.parse(v):null}catch{return null}},
+  set(k,v){
+    try{localStorage.setItem(k,JSON.stringify(v));return true}
+    catch(e){
+      // Quota exceeded — try pruning old project data
+      if(e.name==='QuotaExceededError'||e.code===22){
+        try{
+          // Remove oldest projects to free space
+          const keys=Object.keys(localStorage).filter(x=>x.startsWith('lfw_proj_'));
+          if(keys.length){localStorage.removeItem(keys[0]);localStorage.setItem(k,JSON.stringify(v));return true;}
+        }catch(e2){}
+        toast('Storage full — export your work!','err');
+      }
+      return false;
+    }
+  },
+  del(k){try{localStorage.removeItem(k)}catch{}}
+};
+
+/* ═══════════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════════ */
+let CU=null,CID=null,projects={};
+let curSec=null,curFont="'Courier Prime',monospace",curFontSize='12pt',pgFmt='us';
+let focusLine=null,sgIdx=-1,_asT=null,_fmtT=null;
+
+let deferredInstallPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstallPrompt=e;const ib=document.getElementById('install-btn');if(ib)ib.style.display='flex';});
+window.addEventListener('appinstalled',()=>{deferredInstallPrompt=null;const ib=document.getElementById('install-btn');if(ib)ib.style.display='none';toast('App installed ✓','ok');});
+/* ═══════════════════════════════════════════════════
+   BOOT — fast (1.6s instead of 2.4s)
+═══════════════════════════════════════════════════ */
+window.addEventListener('load',()=>{
+  const ld=document.getElementById('ld');
+  setTimeout(()=>{
+    ld.classList.add('out');
+    setTimeout(()=>{
+      ld.style.display='none';
+      const sess=S.get('lfw_sess');
+      if(sess&&sess.id){CU=sess;enterProjects();}
+      else showScr('scr-auth');
+    },380);
+  },1600);
+});
+
+/* ═══════════════════════════════════════════════════
+   SCREEN TRANSITIONS
+═══════════════════════════════════════════════════ */
+function showScr(id,dir='fwd'){
+  document.querySelectorAll('.scr').forEach(s=>s.classList.remove('on','sfwd','sbk'));
+  const el=document.getElementById(id);
+  el.classList.add('on',dir==='fwd'?'sfwd':'sbk');
+}
+
+/* ═══════════════════════════════════════════════════
+   AUTH  — fixed: proper session persistence
+═══════════════════════════════════════════════════ */
+function authTab(t){
+  document.getElementById('at-li').classList.toggle('on',t==='li');
+  document.getElementById('at-rg').classList.toggle('on',t==='rg');
+  document.getElementById('form-li').classList.toggle('hide',t!=='li');
+  document.getElementById('form-rg').classList.toggle('hide',t!=='rg');
+  document.getElementById('auth-err').classList.remove('on');
+}
+const AE=m=>{const e=document.getElementById('auth-err');e.textContent=m;e.classList.add('on')};
+
+function doLogin(){
+  const u=document.getElementById('li-u').value.trim();
+  const p=document.getElementById('li-p').value;
+  if(!u||!p){AE('Please fill in all fields.');return}
+  const users=S.get('lfw_users')||{};
+  const found=Object.values(users).find(x=>(x.username===u||x.email===u)&&x.pw===btoa(unescape(encodeURIComponent(p))));
+  if(!found){AE('Incorrect username or password.');return}
+  CU={id:found.id,username:found.username,name:found.name,email:found.email};
+  S.set('lfw_sess',CU);
+  enterProjects();
+}
+function doRegister(){
+  const name=document.getElementById('rg-n').value.trim();
+  const uname=document.getElementById('rg-u').value.trim();
+  const email=document.getElementById('rg-e').value.trim();
+  const pass=document.getElementById('rg-p').value;
+  if(!name||!uname||!email||!pass){AE('All fields required.');return}
+  if(pass.length<6){AE('Password min 6 chars.');return}
+  if(!/^[a-zA-Z0-9_]+$/.test(uname)){AE('Username: letters, numbers, _ only.');return}
+  const users=S.get('lfw_users')||{};
+  if(Object.values(users).some(u=>u.username===uname)){AE('Username already taken.');return}
+  if(Object.values(users).some(u=>u.email===email)){AE('Email already registered.');return}
+  const id='u'+Date.now();
+  const pw=btoa(unescape(encodeURIComponent(pass)));
+  users[id]={id,name,username:uname,email,pw};
+  S.set('lfw_users',users);
+  CU={id,username:uname,name,email};
+  S.set('lfw_sess',CU);
+  enterProjects();
+}
+function doGoogle(){
+  const id='g'+Date.now();
+  CU={id,username:'google_'+id.slice(-5),name:'Google User',email:'google@example.com',isGoogle:true};
+  S.set('lfw_sess',CU);enterProjects();toast('Signed in (simulated)','ok');
+}
+function doLogout(){
+  saveNow();S.del('lfw_sess');CU=null;CID=null;toggleDD(false);showScr('scr-auth','bk');
+}
+function changePw(){
+  const np=document.getElementById('s-np').value;
+  const cp=document.getElementById('s-cp').value;
+  if(!np||!cp){toast('Fill both fields','err');return}
+  if(np!==cp){toast("Passwords don't match",'err');return}
+  if(np.length<6){toast('Min 6 characters','err');return}
+  const users=S.get('lfw_users')||{};
+  if(users[CU.id]){
+    users[CU.id].pw=btoa(unescape(encodeURIComponent(np)));
+    S.set('lfw_users',users);toast('Password updated','ok');closeMod('m-settings');
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   PROJECTS  — fixed: load projects correctly per user
+═══════════════════════════════════════════════════ */
+function enterProjects(){
+  const init=(CU.name||CU.username||'U').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  document.getElementById('av-init').textContent=init;
+  document.getElementById('dd-name').textContent=CU.name||CU.username;
+  // Load this user's projects
+  projects=S.get('lfw_proj_'+CU.id)||{};
+  renderProjList();
+  showScr('scr-proj','fwd');
+}
+function renderProjList(){
+  const list=document.getElementById('proj-list');
+  list.innerHTML='';
+  const ids=Object.keys(projects).sort((a,b)=>(projects[b].updatedAt||0)-(projects[a].updatedAt||0));
+  if(!ids.length){
+    list.innerHTML='<div style="text-align:center;padding:48px 16px;color:var(--txt3);font-size:.82rem">No scripts yet.<br><br>Tap <strong style="color:var(--sky)">+</strong> to create.</div>';
+    return;
+  }
+  ids.forEach(id=>{
+    const p=projects[id];
+    const c=document.createElement('div');c.className='pc';
+    const _lc=(p.pages||[]).reduce((a,pg)=>(a+(pg.lines||[]).length),0);
+    const pg=Math.max(1,Math.ceil(_lc/54));
+    c.innerHTML=`<div class="pc-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="15" y2="17"/></svg></div>
+      <div class="pc-inf"><div class="pc-tt">${esc(p.title||'Untitled')}</div><div class="pc-mt">${pg} page${pg!==1?'s':''} · ${timeAgo(p.updatedAt)}</div></div>
+      <div class="pc-ar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg></div>`;
+    c.onclick=()=>openProject(id);
+    c.addEventListener('contextmenu',e=>{e.preventDefault();if(confirm('Delete "'+(p.title||'script')+'"?'))delProject(id);});
+    let _pcT;c.addEventListener('touchstart',()=>{_pcT=setTimeout(()=>{if(confirm('Delete "'+(p.title||'script')+'"?'))delProject(id);},650);},{passive:true});
+    c.addEventListener('touchend',()=>clearTimeout(_pcT),{passive:true});
+    c.addEventListener('touchmove',()=>clearTimeout(_pcT),{passive:true});
+    list.appendChild(c);
+  });
+}
+function newProject(){
+  document.getElementById('new-t').value='';
+  openMod('m-new');
+  setTimeout(()=>document.getElementById('new-t').focus(),180);
+}
+function confirmNew(){
+  const title=document.getElementById('new-t').value.trim()||'Untitled Script';
+  const id='p'+Date.now();
+  projects[id]={
+    id,title,
+    tp:{title:title.toUpperCase(),by:'Written by',author:'',based:'',contact:''},
+    syn:'',treat:'',
+    pages:[{lines:[{t:'scene-heading',v:''}]}],
+    font:"'Courier Prime',monospace",fsize:'12pt',fmt:'us',
+    chars:[],createdAt:Date.now(),updatedAt:Date.now()
+  };
+  saveProjDB();closeMod('m-new');openProject(id);
+}
+function openProject(id){
+  CID=id;
+  const p=projects[id];
+  curFont=p.font||"'Courier Prime',monospace";
+  curFontSize=p.fsize||'12pt';
+  pgFmt=p.fmt||'us';
+  applyPgFmt(pgFmt);
+  document.getElementById('struct-title').value=p.title||'Untitled Script';
+  const _plc=(p.pages||[]).reduce((a,pg)=>(a+(pg.lines||[]).length),0);document.getElementById('spg-sub').textContent=Math.max(1,Math.ceil(_plc/54))+' pages';
+  updateParUI();
+  showScr('scr-struct','fwd');
+}
+function goProjects(){saveNow();renderProjList();showScr('scr-proj','bk')}
+function delProject(id){
+  delete projects[id];saveProjDB();
+  if(CID===id)CID=null;
+  renderProjList();toast('Deleted','ok');
+}
+function saveProjDB(){
+  if(!CU)return;
+  S.set('lfw_proj_'+CU.id,projects);
+}
+function onTitleChange(){
+  if(!CID||!projects[CID])return;
+  const t=document.getElementById('struct-title').value.trim()||'Untitled Script';
+  projects[CID].title=t;
+  if(!projects[CID].tp)projects[CID].tp={};
+  if(!projects[CID].tp.title)projects[CID].tp.title=t.toUpperCase();
+  projects[CID].updatedAt=Date.now();saveProjDB();
+}
+
+/* ═══════════════════════════════════════════════════
+   STRUCTURE TABS
+═══════════════════════════════════════════════════ */
+function swStab(t){
+  document.getElementById('stab-s').classList.toggle('on',t==='s');
+  document.getElementById('stab-p').classList.toggle('on',t==='p');
+  document.getElementById('slist-view').style.display=t==='s'?'':'none';
+  document.getElementById('par-view').style.display=t==='p'?'block':'none';
+  if(t==='p')updateParUI();
+}
+function updateParUI(){
+  if(!CID||!projects[CID])return;
+  const p=projects[CID];
+  const fmt=p.fmt||'us';
+  document.getElementById('tog-us').classList.toggle('on',fmt==='us');
+  document.getElementById('tog-a4').classList.toggle('on',fmt==='a4');
+  document.getElementById('par-sz').textContent=fmt==='us'?'8.5 × 11 in':'210 × 297 mm';
+  document.getElementById('par-font').value=p.font||"'Courier Prime',monospace";
+  document.getElementById('par-size').value=p.fsize||'12pt';
+  document.getElementById('par-cdate').textContent=fmtDate(p.createdAt);
+  document.getElementById('par-sdate').textContent=timeAgo(p.updatedAt);
+}
+function setPgFmt(fmt){
+  pgFmt=fmt;
+  if(CID&&projects[CID]){projects[CID].fmt=fmt;saveProjDB();}
+  applyPgFmt(fmt);updateParUI();
+}
+function applyPgFmt(fmt){document.documentElement.classList.toggle('a4',fmt==='a4')}
+
+/* ═══════════════════════════════════════════════════
+   SECTION ROUTING
+═══════════════════════════════════════════════════ */
+const SEC_NAMES={title:'Title page',synopsis:'Synopsis',treatment:'Treatment',screenplay:'Screenplay',stats:'Statistics'};
+function openSec(sec){
+  curSec=sec;
+  document.getElementById('sec-title').textContent=SEC_NAMES[sec]||sec;
+  const c=document.getElementById('sec-content');
+  c.innerHTML='';
+  if(sec==='title')buildTP(c);
+  else if(sec==='synopsis')buildProse(c,'syn','Synopsis','Story summary — protagonist, conflict, resolution…');
+  else if(sec==='treatment')buildProse(c,'treat','Treatment','Scene-by-scene breakdown in present tense…');
+  else if(sec==='screenplay')buildSP(c);
+  else if(sec==='stats')buildStats(c);
+  showScr('scr-sec','fwd');
+  const isSP=sec==='screenplay';
+  document.getElementById('pg-counter').style.display=isSP?'flex':'none';
+  // Hide/show status bar and toolbar panels
+  const sb=document.getElementById('sp-status');
+  if(sb)sb.style.display=isSP?'flex':'none';
+  if(!isSP){closeFind();toggleSceneNav(false);toggleTips(false);}
+}
+function goStruct(){
+  saveNow();clearFind();closeFind();toggleSceneNav(false);toggleTips(false);
+  if(CID&&projects[CID]){const _q=(projects[CID].pages||[]).reduce((a,g)=>a+(g.lines||[]).length,0);document.getElementById('spg-sub').textContent=Math.max(1,Math.ceil(_q/54))+' pages';}
+  document.getElementById('pg-counter').style.display='none';
+  const sb=document.getElementById('sp-status');if(sb)sb.style.display='none';
+  showScr('scr-struct','bk');
+}
+function clearFind(){clearHighlights();findMatches=[];findIdx=0;const fp=document.getElementById('fp-find');if(fp)fp.value='';const fc=document.getElementById('fp-count');if(fc)fc.textContent='';}
+
+/* ═══════════════════════════════════════════════════
+   TITLE PAGE
+═══════════════════════════════════════════════════ */
+function buildTP(c){
+  const p=projects[CID]||{};const tp=p.tp||{};
+  const w=document.createElement('div');w.className='tp-wrap';
+  w.innerHTML=`<div class="tp-page">
+    <div class="tp-main">
+      <div style="width:100%"><div class="tp-lbl">TITLE</div>
+        <textarea class="tpf tpf-title" id="tp-tt" rows="2" placeholder="YOUR SCRIPT TITLE" oninput="arTA(this);syncTitleField()">${esc(tp.title||'')}</textarea></div>
+      <div class="tp-sep"></div>
+      <div style="width:100%">
+        <textarea class="tpf tpf-std" id="tp-by" rows="1" placeholder="Written by" oninput="arTA(this);trigAS()">${esc(tp.by||'Written by')}</textarea>
+        <textarea class="tpf tpf-std" id="tp-au" rows="1" placeholder="Author Name" style="margin-top:8px" oninput="arTA(this);trigAS()">${esc(tp.author||'')}</textarea>
+      </div>
+      <div class="tp-sep"></div>
+      <div style="width:100%">
+        <textarea class="tpf tpf-std" id="tp-ba" rows="1" placeholder="Based on — (optional)" oninput="arTA(this);trigAS()">${esc(tp.based||'')}</textarea>
+      </div>
+    </div>
+    <div style="margin-top:auto;padding-top:24px">
+      <div class="tp-lbl">CONTACT / ADDRESS</div>
+      <textarea class="tpf tpf-contact" id="tp-ct" rows="4" placeholder="Address&#10;Phone&#10;Email" oninput="arTA(this);trigAS()">${esc(tp.contact||'')}</textarea>
+    </div>
+  </div>`;
+  c.appendChild(w);
+  setTimeout(()=>w.querySelectorAll('.tpf').forEach(t=>arTA(t)),50);
+}
+
+/* ═══════════════════════════════════════════════════
+   PROSE SECTIONS
+═══════════════════════════════════════════════════ */
+function buildProse(c,key,heading,ph){
+  const p=projects[CID]||{};
+  const w=document.createElement('div');w.className='prose-wrap';
+  w.innerHTML=`<div class="prose-page">
+    <div class="prose-head">${heading}</div>
+    <textarea class="prose-area" id="prose-${key}" placeholder="${ph}" oninput="trigAS()">${esc(p[key]||'')}</textarea>
+  </div>`;
+  c.appendChild(w);
+}
+
+/* ═══════════════════════════════════════════════════
+   SCREENPLAY SECTION  — WriterDuet style pages
+═══════════════════════════════════════════════════ */
+const PH={'scene-heading':'INT. LOCATION - DAY','action':'Action…','character':'CHARACTER NAME','dialogue':'Dialogue…','parenthetical':'(beat)','transition':'CUT TO:','shot':'CLOSE ON:'};
+
+function buildSP(c){
+  // Toolbar
+  const tb=document.createElement('div');
+  tb.className='sp-tb';
+  tb.innerHTML=`<div class="sp-tb-r1">
+    <button class="etb on" id="etb-sh" onclick="insEl('scene-heading')" title="Scene (Ctrl+1)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="8" width="20" height="4" rx="1"/></svg>Scene
+    </button>
+    <button class="etb" id="etb-ac" onclick="insEl('action')" title="Action (Ctrl+2)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="11" x2="21" y2="11"/><line x1="3" y1="16" x2="14" y2="16"/></svg>Action
+    </button>
+    <button class="etb" id="etb-ch" onclick="insEl('character')" title="Character (Ctrl+3)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>Char
+    </button>
+    <button class="etb" id="etb-di" onclick="insEl('dialogue')" title="Dialogue (Ctrl+4)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Dial
+    </button>
+    <button class="etb" id="etb-pa" onclick="insEl('parenthetical')" title="Parens (Ctrl+5)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3C6.24 3 4 6.13 4 12c0 5.87 2.24 9 5 9"/><path d="M15 3c2.76 0 5 3.13 5 9 0 5.87-2.24 9-5 9"/></svg>Parens
+    </button>
+    <button class="etb" id="etb-tr" onclick="insEl('transition')" title="Transition (Ctrl+6)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="14 2 18 6 14 10"/><path d="M6 18h8a4 4 0 0 0 4-4V6"/></svg>Trans
+    </button>
+    <button class="etb" id="etb-st" onclick="insEl('shot')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9"/></svg>Shot
+    </button>
+    <div style="flex:1"></div>
+    <button class="etb" onclick="toggleSceneNav()" title="Scene Navigator">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>Nav
+    </button>
+    <button class="etb" onclick="openFind()" title="Find & Replace (Ctrl+F)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>Find
+    </button>
+    <button class="etb" id="etb-night" onclick="toggleNight()" title="Night Mode">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>Night
+    </button>
+    <button class="etb" onclick="toggleTips()" title="Element Guide">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>Guide
+    </button>
+    <button class="etb" onclick="addPage()" title="Add Page Break">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/></svg>+Pg
+    </button>
+  </div>
+  <div class="sp-tb-r2">
+    <span class="tb-lbl">FMT</span>
+    <button class="ftb ftb-b" id="fmt-b" onclick="fmtExec('bold')" title="Ctrl+B">B</button>
+    <button class="ftb ftb-i" id="fmt-i" onclick="fmtExec('italic')" title="Ctrl+I">I</button>
+    <button class="ftb ftb-u" id="fmt-u" onclick="fmtExec('underline')" title="Ctrl+U">U</button>
+    <button class="ftb" id="fmt-s" onclick="fmtExec('strikeThrough')" style="text-decoration:line-through">S</button>
+    <div class="tb-div"></div>
+    <button class="ftb" onclick="fmtExec('justifyLeft')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="10" height="10"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="15" y2="12"/><line x1="3" y1="18" x2="18" y2="18"/></svg>
+    </button>
+    <button class="ftb" onclick="fmtExec('justifyCenter')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="10" height="10"><line x1="3" y1="6" x2="21" y2="6"/><line x1="6" y1="12" x2="18" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+    </button>
+    <button class="ftb" onclick="fmtExec('justifyRight')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="10" height="10"><line x1="3" y1="6" x2="21" y2="6"/><line x1="9" y1="12" x2="21" y2="12"/><line x1="6" y1="18" x2="21" y2="18"/></svg>
+    </button>
+    <div class="tb-div"></div>
+    <span class="tb-lbl">SZ</span>
+    <select class="tb-sel" id="sp-size" onchange="changeFontSize(this.value)" style="width:44px">
+      <option value="11pt">11</option><option value="12pt" selected>12</option><option value="13pt">13</option><option value="14pt">14</option>
+    </select>
+    <div class="tb-div"></div>
+    <span class="tb-lbl">FONT</span>
+    <select class="tb-sel" id="sp-font" onchange="changeFont(this.value)" style="max-width:95px">
+      <option value="'Courier Prime',monospace">Courier Prime</option>
+      <option value="'Space Mono',monospace">Space Mono</option>
+      <option value="'Courier New',monospace">Courier New</option>
+    </select>
+    <div class="tb-div"></div>
+    <span class="tb-lbl">CLR</span>
+    <div class="csw-w"><div class="csw" id="csw-t" style="background:#111"></div><input type="color" class="csw-inp" id="ci-t" value="#111111" oninput="applyTxtClr(this.value)"></div>
+    <div class="tb-div"></div>
+    <button class="ftb" onclick="fmtExec('removeFormat')" title="Clear formatting">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="10" height="10"><path d="M12 3H19L13 21H6"/><line x1="17" y1="6" x2="5" y2="18"/></svg>CLR
+    </button>
+  </div>`;
+
+  // Single flowing document viewer
+  const pv=document.createElement('div');
+  pv.className='page-viewer';
+  pv.id='sp-pv';
+
+  c.appendChild(tb);
+  c.appendChild(pv);
+
+  tb.querySelector('#sp-font').value=curFont;
+  tb.querySelector('#sp-size').value=curFontSize;
+
+  const p=projects[CID];
+  if(nightMode)pv.classList.add('night');
+  renderDoc(p,pv);
+
+  pv.addEventListener('scroll',updatePgCounter);
+
+  // Status bar — attach to scr-sec not sec-content (survives innerHTML='')
+  let sb=document.getElementById('sp-status');
+  if(!sb){
+    sb=document.createElement('div');sb.id='sp-status';
+    sb.innerHTML=`
+      <div class="sb-item sky" id="sb-el">SCENE HEADING</div>
+      <div class="sb-item" id="sb-words">0 words</div>
+      <div class="sb-item" id="sb-chars">0 chars</div>
+      <div class="sb-sep"></div>
+      <div class="sb-save" id="sb-save">
+        <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>saved
+      </div>`;
+    document.getElementById('scr-sec').appendChild(sb);
+  }
+
+}
+
+/* ═══════════════════════════════════════════════════
+   SINGLE FLOWING DOCUMENT — like Google Docs / WriterDuet
+   All lines go into ONE scrollable container.
+   Auto page-break bar inserted every ~54 lines.
+   Page number shown inside the dark break bar.
+═══════════════════════════════════════════════════ */
+const LINES_PER_PAGE=54;
+
+function renderDoc(p,pv){
+  pv.innerHTML='';
+  // Flatten all saved pages into one line array
+  const allLines=[];
+  (p&&p.pages&&p.pages.length?p.pages:[{lines:[{t:'scene-heading',v:''}]}])
+    .forEach(pg=>(pg.lines||[]).forEach(l=>allLines.push(l)));
+  if(!allLines.length)allLines.push({t:'scene-heading',v:''});
+  const _sHL=s=>(s||'').replace(/<span[^>]*class="hl-match[^"]*"[^>]*>([\s\S]*?)<\/span>/g,'$1');
+
+  let lineIdx=0,pgNum=1;
+  allLines.forEach(l=>{
+    if(lineIdx>0 && lineIdx%LINES_PER_PAGE===0){
+      pv.appendChild(mkBreak(++pgNum));
+    }
+    const el=mkLine(l.t||'action',_sHL(l.v||''));if(l.note)el.dataset.note=l.note;pv.appendChild(el);
+    lineIdx++;
+  });
+
+  setTimeout(()=>{
+    const first=pv.querySelector('.sln');
+    if(first){first.focus();focusLine=first;}
+    updatePgCounter();
+    updStatus();
+  },80);
+}
+
+function mkBreak(pgNum){
+  const b=document.createElement('div');
+  b.className='pg-break';
+  b.contentEditable='false';
+  b.tabIndex=-1;
+  b.setAttribute('aria-hidden','true');
+  b.innerHTML='<span class="pg-break-num">'+pgNum+'.</span>';
+  return b;
+}
+
+function mkLine(type,html){
+  const el=document.createElement('div');
+  el.className='sln';
+  el.dataset.t=type;
+  el.dataset.ph=PH[type]||'';
+  el.contentEditable='true';
+  el.spellcheck=true;
+  el.style.fontFamily=curFont;
+  el.style.fontSize=curFontSize;
+  // Strip highlights that may have been saved accidentally
+  el.innerHTML=html?html.replace(/<span[^>]*class="hl-match[^"]*"[^>]*>([\s\S]*?)<\/span>/g,'$1'):html;
+  el.addEventListener('keydown',onLK);
+  el.addEventListener('input',onLI);
+  el.addEventListener('focus',onLF);
+  el.addEventListener('blur',()=>{hideSg();trigAS()});
+  el.addEventListener('mouseup',updFmt);
+  el.addEventListener('keyup',updFmt);
+  el.addEventListener('contextmenu',e=>showCtx(e,el));
+  // Mobile long-press
+  let _lpTimer;
+  el.addEventListener('touchstart',e=>{_lpTimer=setTimeout(()=>showCtx(e,el),550)},{passive:true});
+  el.addEventListener('touchend',()=>clearTimeout(_lpTimer),{passive:true});
+  el.addEventListener('touchmove',()=>clearTimeout(_lpTimer),{passive:true});
+  return el;
+}
+
+/* ═══════════════════════════════════════════════════
+   PAGE COUNTER — count dark break bars
+═══════════════════════════════════════════════════ */
+function updatePgCounter(){
+  const pv=document.getElementById('sp-pv');
+  if(!pv)return;
+  const breaks=[...pv.querySelectorAll('.pg-break')];
+  const total=breaks.length+1;
+  const st=pv.scrollTop;
+  let cur=1;
+  breaks.forEach((b,i)=>{if(b.offsetTop<=st+pv.clientHeight*0.5)cur=i+2;});
+  const el=document.getElementById('pg-counter');
+  if(el)el.textContent=cur+' of '+total;
+}
+
+/* Auto-insert page break when content grows past a page ——
+   called after every Enter / input event */
+function checkAutoPageBreak(newLine){
+  const pv=document.getElementById('sp-pv');
+  if(!pv||!newLine||!newLine.parentNode)return;
+  // Count sln nodes since last pg-break (before newLine)
+  const kids=[...pv.childNodes];
+  const nlIdx=kids.indexOf(newLine);
+  if(nlIdx<0)return;
+  let lastBrk=-1;
+  for(let i=nlIdx-1;i>=0;i--){
+    if(kids[i].classList&&kids[i].classList.contains('pg-break')){lastBrk=i;break;}
+  }
+  const linesSince=kids.slice(lastBrk+1,nlIdx).filter(n=>n.classList&&n.classList.contains('sln')).length;
+  if(linesSince>=LINES_PER_PAGE){
+    const breaks=pv.querySelectorAll('.pg-break');
+    const brk=mkBreak(breaks.length+2);
+    pv.insertBefore(brk,newLine);
+    reNumBreaks();
+    updatePgCounter();
+  }
+}
+function reNumBreaks(){
+  document.querySelectorAll('#sp-pv .pg-break').forEach((b,i)=>{
+    const s=b.querySelector('.pg-break-num');
+    if(s)s.textContent=(i+2)+'.';
+  });
+}
+
+/* ═══════════════════════════════════════════════════
+   LINE EVENTS
+═══════════════════════════════════════════════════ */
+function onLF(e){
+  focusLine=e.target;
+  hlEtb(e.target.dataset.t);
+  updFmt();
+  updStatus();
+}
+function updStatus(){
+  const pv=document.getElementById('sp-pv');if(!pv)return;
+  if(focusLine&&!document.contains(focusLine))focusLine=null;
+  // Element type
+  const elSb=document.getElementById('sb-el');
+  const fl=focusLine||pv.querySelector('.sln');
+  if(elSb&&fl)elSb.textContent=(fl.dataset.t||'action').replace(/-/g,' ').toUpperCase();
+  // Word + char count
+  let wds=0,chs=0;
+  pv.querySelectorAll('.sln').forEach(l=>{
+    const t=l.textContent;
+    wds+=t.trim().split(/\s+/).filter(Boolean).length;
+    chs+=t.length;
+  });
+  const wEl=document.getElementById('sb-words');
+  const cEl=document.getElementById('sb-chars');
+  if(wEl)wEl.textContent=wds.toLocaleString()+' words';
+  if(cEl)cEl.textContent=chs.toLocaleString()+' chars';
+}
+let _fsT;
+function flashSaved(){
+  const el=document.getElementById('sb-save');
+  if(!el)return;
+  clearTimeout(_fsT);
+  el.classList.add('on');
+  _fsT=setTimeout(()=>el.classList.remove('on'),2200);
+  updatePgCounter();
+}
+function onLI(e){
+  const el=e.target,txt=el.textContent;
+  autoDetect(el,txt,el.dataset.t);
+  showSugg(el,txt,el.dataset.t);
+  updStatus();
+  trigAS();
+}
+function onLK(e){
+  const el=e.target;
+  const sgEl=document.getElementById('sg');
+  if(sgEl.style.display==='flex'){
+    if(e.key==='ArrowDown'){e.preventDefault();movSg(1);return}
+    if(e.key==='ArrowUp'){e.preventDefault();movSg(-1);return}
+    if((e.key==='Tab'||e.key==='Enter')&&sgIdx>=0){e.preventDefault();accSg();return}
+    if(e.key==='Escape'){hideSg();return}
+  }
+  if(e.key==='Enter'){e.preventDefault();handleEnter(el);return}
+  if(e.key==='Tab'){e.preventDefault();cycleType(el);return}
+  if(e.key==='Backspace'&&el.textContent===''){e.preventDefault();const pv=document.getElementById('sp-pv');if(pv&&pv.querySelectorAll('.sln').length<=1){setType(el,'scene-heading');}else{delLine(el);}return}
+  if(e.ctrlKey||e.metaKey){
+    const sc={'1':'scene-heading','2':'action','3':'character','4':'dialogue','5':'parenthetical','6':'transition'};
+    if(sc[e.key]){e.preventDefault();setType(el,sc[e.key]);return}
+    if(e.key==='s'){e.preventDefault();saveNow();toast('Saved ✓','ok');return}
+    if(e.key==='Enter'){e.preventDefault();insEl('action');return}
+    if(e.key==='f'){e.preventDefault();openFind();return}
+    if(e.key==='z'){e.preventDefault();document.execCommand('undo');updStatus();return}
+    if(e.key==='y'){e.preventDefault();document.execCommand('redo');updStatus();return}
+    if(e.key==='b'){e.preventDefault();fmtExec('bold');setTimeout(updFmt,10);return;}
+    if(e.key==='i'){e.preventDefault();fmtExec('italic');setTimeout(updFmt,10);return;}
+    if(e.key==='u'){e.preventDefault();fmtExec('underline');setTimeout(updFmt,10);return;}
+  }
+}
+
+function handleEnter(el){
+  const t=el.dataset.t,txt=el.textContent.trim();
+  let next='action';
+  if(t==='scene-heading')next='action';
+  else if(t==='character'){next='dialogue';if(txt)addChar(txt)}
+  else if(t==='dialogue')next='character';
+  else if(t==='parenthetical')next='dialogue';
+  else if(t==='transition')next='scene-heading';
+  else if(t==='shot')next='action';
+  const pv=el.closest('.page-viewer');
+  if(!pv)return;
+  // Split content at cursor: move text AFTER cursor to new line
+  let afterHTML='';
+  try{
+    const sel=window.getSelection();
+    if(sel&&sel.rangeCount){
+      const range=sel.getRangeAt(0);
+      const endRange=range.cloneRange();
+      endRange.selectNodeContents(el);
+      endRange.setStart(range.endContainer,range.endOffset);
+      const frag=endRange.extractContents();
+      const tmp=document.createElement('div');
+      tmp.appendChild(frag);
+      afterHTML=tmp.innerHTML;
+      // Remove trailing <br> if any
+      el.innerHTML=el.innerHTML.replace(/<br\s*\/?>$/,'');
+    }
+  }catch(ex){}
+  const nl=mkLine(next,afterHTML);
+  const sib=el.nextSibling;
+  if(sib)pv.insertBefore(nl,sib);
+  else pv.appendChild(nl);
+  nl.focus();
+  // Place cursor at start of new line
+  try{const r=document.createRange(),s=window.getSelection();r.setStart(nl,0);r.collapse(true);s.removeAllRanges();s.addRange(r);}catch{}
+  hideSg();
+  checkAutoPageBreak(nl);
+  updatePgCounter();
+  autoCONTD(nl);
+}
+function autoCONTD(newLine){
+  if(newLine.dataset.t!=='character')return;
+  const pv=newLine.closest('.page-viewer');if(!pv)return;
+  const kids=[...pv.childNodes];
+  const idx=kids.indexOf(newLine);
+  // Find prev character line
+  let prevChar=null,hasActionBetween=false;
+  for(let i=idx-1;i>=0;i--){
+    const n=kids[i];
+    if(!n.classList)continue;
+    if(n.classList.contains('pg-break'))break;
+    if(n.dataset&&n.dataset.t==='character'){prevChar=n;break;}
+    if(n.dataset&&n.dataset.t==='action')hasActionBetween=true;
+  }
+  if(prevChar&&hasActionBetween){
+    const prevName=prevChar.textContent.replace(/\s*\(CONT'D\)\s*/,'').trim().toUpperCase();
+    if(prevName&&newLine.textContent.trim()===''){
+      newLine.textContent=prevName+" (CONT'D)";
+      cursorEnd(newLine);
+    }
+  }
+}
+function cycleType(el){
+  const ts=['scene-heading','action','character','dialogue','parenthetical','transition','shot'];
+  setType(el,ts[(ts.indexOf(el.dataset.t)+1)%ts.length]);
+}
+function setType(el,type){
+  el.dataset.t=type;el.dataset.ph=PH[type]||'';
+  hlEtb(type);
+  if(['scene-heading','character','transition','shot'].includes(type)){
+    const t=el.textContent;
+    if(t!==t.toUpperCase()){
+      el.innerHTML=el.innerHTML.replace(/>([^<]+)/g,(_,x)=>'>'+x.toUpperCase());
+      cursorEnd(el);
+    }
+  }
+}
+function delLine(el){
+  const pv=document.getElementById('sp-pv');
+  if(!pv)return;
+  const lines=[...pv.querySelectorAll('.sln')];
+  if(lines.length<=1)return;
+  const i=lines.indexOf(el);
+  const focus=i>0?lines[i-1]:lines[1];
+  // Remove preceding pg-break if this was first line after it
+  const prev=el.previousSibling;
+  if(prev&&prev.classList&&prev.classList.contains('pg-break'))prev.remove();
+  el.remove();focus.focus();cursorEnd(focus);
+  reNumBreaks();updatePgCounter();
+}
+function insEl(type){
+  const pv=document.getElementById('sp-pv');if(!pv)return;
+  const nl=mkLine(type,'');
+  if(focusLine&&focusLine.closest('.page-viewer')){
+    const sib=focusLine.nextSibling;
+    if(sib)pv.insertBefore(nl,sib);else pv.appendChild(nl);
+  }else pv.appendChild(nl);
+  nl.focus();cursorEnd(nl);
+  checkAutoPageBreak(nl);
+  hlEtb(type);updStatus();
+}
+function addPage(){
+  const pv=document.getElementById('sp-pv');if(!pv)return;
+  const breaks=pv.querySelectorAll('.pg-break');
+  const brk=mkBreak(breaks.length+2);
+  const nl=mkLine('scene-heading','');
+  if(focusLine&&focusLine.closest('.page-viewer')){
+    const sib=focusLine.nextSibling;
+    if(sib){pv.insertBefore(brk,sib);pv.insertBefore(nl,sib);}
+    else{pv.appendChild(brk);pv.appendChild(nl);}
+  }else{pv.appendChild(brk);pv.appendChild(nl);}
+  reNumBreaks();
+  brk.scrollIntoView({behavior:'smooth',block:'start'});
+  setTimeout(()=>nl.focus(),300);
+  toast('Page break added','ok');updatePgCounter();trigAS();
+}
+function autoDetect(el,txt,type){
+  if(!txt||txt.length<3)return;
+  const u=txt.toUpperCase().trim();
+  if(u.length<3)return;
+  if(type==='action'&&(u.startsWith('INT.')||u.startsWith('EXT.')||u.startsWith('I/E.')||u.startsWith('INT./EXT.')))setType(el,'scene-heading');
+  else if(type==='action'&&u.length>4&&(u.endsWith(' TO:')||u==='FADE OUT.'||u==='SMASH CUT TO:'))setType(el,'transition');
+}
+function changeFont(v){
+  curFont=v;
+  document.querySelectorAll('.sln').forEach(e=>e.style.fontFamily=v);
+  if(CID&&projects[CID]){projects[CID].font=v;saveProjDB();}
+}
+function changeFontSize(v){
+  curFontSize=v;
+  document.querySelectorAll('.sln').forEach(e=>e.style.fontSize=v);
+  if(CID&&projects[CID]){projects[CID].fsize=v;saveProjDB();}
+}
+
+/* ═══════════════════════════════════════════════════
+   FORMATTING
+═══════════════════════════════════════════════════ */
+function fmtExec(cmd,val=false){
+  if(focusLine)focusLine.focus();
+  document.execCommand(cmd,false,null);setTimeout(updFmt,10);trigAS();
+}
+function applyTxtClr(c){
+  document.getElementById('csw-t').style.background=c;
+  if(focusLine)focusLine.focus();
+  document.execCommand('foreColor',false,c);trigAS();
+}
+function updFmt(){
+  try{
+    ['bold','italic','underline','strikeThrough'].forEach((cmd,i)=>{
+      const ids=['fmt-b','fmt-i','fmt-u','fmt-s'];
+      document.getElementById(ids[i])?.classList.toggle('on',document.queryCommandState(cmd));
+    });
+  }catch{}
+}
+const ETB_MAP={'scene-heading':'etb-sh','action':'etb-ac','character':'etb-ch','dialogue':'etb-di','parenthetical':'etb-pa','transition':'etb-tr','shot':'etb-st'};
+function hlEtb(type){
+  document.querySelectorAll('.etb').forEach(b=>b.classList.remove('on'));
+  const id=ETB_MAP[type];if(id)document.getElementById(id)?.classList.add('on');
+}
+
+/* ═══════════════════════════════════════════════════
+   CHARACTERS
+═══════════════════════════════════════════════════ */
+function getCharsFromDOM(){
+  const m={};
+  document.querySelectorAll('.sln[data-t="character"]').forEach(el=>{
+    const n=el.textContent.trim().toUpperCase();if(n)m[n]=(m[n]||0)+1;
+  });
+  return Object.entries(m).sort((a,b)=>b[1]-a[1]);
+}
+function addChar(n){
+  if(!CID||!projects[CID])return;
+  const u=n.toUpperCase().trim();if(!u)return;
+  if(!projects[CID].chars)projects[CID].chars=[];
+  if(!projects[CID].chars.includes(u))projects[CID].chars.push(u);
+}
+
+/* ═══════════════════════════════════════════════════
+   SUGGESTIONS
+═══════════════════════════════════════════════════ */
+const SG_EI=['INT.','EXT.','INT./EXT.','I/E.'];
+const SG_TOD=['DAY','NIGHT','DAWN','DUSK','CONTINUOUS','LATER','MORNING','AFTERNOON','EVENING','INTERCUT WITH'];
+const SG_TR=['CUT TO:','SMASH CUT TO:','FADE TO:','DISSOLVE TO:','MATCH CUT TO:','JUMP CUT TO:','FADE OUT.','FADE IN:'];
+const SG_PA=["(beat)","(pause)","(quietly)","(loudly)","(whispering)","(crying)","(V.O.)","(O.S.)","(O.C.)","(CONT'D)","(into phone)"];
+
+function showSugg(el,text,type){
+  const sg=document.getElementById('sg');
+  const u=text.toUpperCase().trim();
+  let items=[];
+  if(type==='scene-heading'){
+    if(u.length<=5)items=SG_EI.filter(x=>!u||x.startsWith(u)).map(x=>({v:x,tag:'LOC'}));
+    else if(/-\s*$/.test(u))items=SG_TOD.map(x=>({v:text.replace(/-\s*$/,'- ')+x,tag:'TIME'}));
+  }else if(type==='character'){
+    items=getCharsFromDOM().filter(([n])=>u&&n.startsWith(u)&&n!==u).slice(0,6).map(([n,c])=>({v:n,tag:'×'+c}));
+    if(CID&&projects[CID]?.chars)
+      projects[CID].chars.filter(n=>u&&n.startsWith(u)&&n!==u&&!items.find(i=>i.v===n)).slice(0,3).forEach(n=>items.push({v:n,tag:''}));
+  }else if(type==='transition'){
+    items=SG_TR.filter(x=>!u||x.startsWith(u)).map(x=>({v:x,tag:'TR'}));
+  }else if(type==='parenthetical'){
+    const q=text.replace(/^\(/,'').toLowerCase();
+    items=SG_PA.filter(p=>!q||p.toLowerCase().includes(q)).map(p=>({v:p,tag:'()'}));
+  }
+  if(!items.length){hideSg();return}
+  try{const r=el.getBoundingClientRect();
+    sg.style.left=Math.min(r.left,window.innerWidth-280)+'px';
+    sg.style.top=(r.bottom+4)+'px';}catch{}
+  sg.innerHTML='';
+  items.slice(0,7).forEach(item=>{
+    const d=document.createElement('div');d.className='sgi';d.dataset.v=item.v;
+    d.innerHTML=`<span>${esc(item.v)}</span><span class="sgtag">${esc(item.tag)}</span>`;
+    d.addEventListener('pointerdown',e=>{e.preventDefault();appSg(el,item.v,type);});
+    sg.appendChild(d);
+  });
+  sgIdx=-1;
+  const rect=el.getBoundingClientRect();
+  sg.style.display='flex';
+  sg.style.left=Math.min(rect.left,window.innerWidth-200)+'px';
+  sg.style.top=(rect.bottom+4)+'px';
+}
+function hideSg(){document.getElementById('sg').style.display='none';sgIdx=-1}
+function movSg(d){
+  const items=[...document.querySelectorAll('#sg .sgi')];if(!items.length)return;
+  if(sgIdx>=0)items[sgIdx].classList.remove('hi');
+  sgIdx=Math.max(0,Math.min(items.length-1,sgIdx+d));
+  items[sgIdx].classList.add('hi');items[sgIdx].scrollIntoView({block:'nearest'});
+}
+function accSg(){
+  const sel=document.querySelector('#sg .sgi.hi')||document.querySelector('#sg .sgi');
+  if(!sel||!focusLine){hideSg();return}
+  appSg(focusLine,sel.dataset.v,focusLine.dataset.t);
+}
+function appSg(el,val,type){
+  el.textContent=val;hideSg();el.focus();cursorEnd(el);
+  if(type==='character')addChar(val);
+}
+
+/* ═══════════════════════════════════════════════════
+   STATISTICS
+═══════════════════════════════════════════════════ */
+function buildStats(c){
+  const tabs=document.createElement('div');tabs.className='stats-tabs';
+  tabs.innerHTML=`<div class="stst on" id="sst-text" onclick="swST('text')">TEXT</div>
+    <div class="stst" id="sst-scenes" onclick="swST('scenes')">SCENES</div>
+    <div class="stst" id="sst-locs" onclick="swST('locs')">LOCATIONS</div>
+    <div class="stst" id="sst-chars" onclick="swST('chars')">CHARACTERS</div>`;
+  const body=document.createElement('div');body.className='stats-body';body.id='stats-body';
+  c.appendChild(tabs);c.appendChild(body);
+  renderST('text');
+}
+function swST(tab){
+  ['text','scenes','locs','chars'].forEach(t=>document.getElementById('sst-'+t)?.classList.toggle('on',t===tab));
+  renderST(tab);
+}
+function renderST(tab){
+  const bd=document.getElementById('stats-body');if(!bd)return;
+  const p=CID&&projects[CID]?projects[CID]:{};
+  const allLines=[];
+  (p.pages||[]).forEach(pg=>(pg.lines||[]).forEach(l=>allLines.push(l)));
+  if(tab==='text'){
+    let wds=0,chs=0;
+    allLines.forEach(l=>{const t=stripHTML(l.v||'');wds+=t.trim().split(/\s+/).filter(Boolean).length;chs+=t.length});
+    const pg=p.pages?p.pages.length:0;
+    bd.innerHTML=`<div class="st-grid">
+      <div class="st-card"><div class="st-lbl">WORDS</div><div class="st-val">${wds.toLocaleString()}</div></div>
+      <div class="st-card"><div class="st-lbl">CHARS</div><div class="st-val">${chs.toLocaleString()}</div></div>
+      <div class="st-card"><div class="st-lbl">PAGES</div><div class="st-val">${pg}</div></div>
+      <div class="st-card"><div class="st-lbl">RUNTIME EST.</div><div class="st-val">${pg}</div><div class="st-sub">minutes</div></div>
+    </div>
+    <div class="st-hd">BY ELEMENT</div>
+    ${['scene-heading','action','character','dialogue','parenthetical','transition','shot'].map(t=>{
+      const cnt=allLines.filter(l=>l.t===t).length;
+      return `<div class="st-row"><span class="st-rl">${t.replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase())}</span><span class="st-rv">${cnt}</span></div>`;
+    }).join('')}`;
+  }else if(tab==='scenes'){
+    const sc=allLines.filter(l=>l.t==='scene-heading');
+    bd.innerHTML=`<div class="st-card" style="margin-bottom:12px"><div class="st-lbl">TOTAL SCENES</div><div class="st-val">${sc.length}</div></div>
+      <div class="st-hd">INDEX</div>
+      ${sc.map((s,i)=>`<div class="st-row"><span class="st-rl">${i+1}. ${esc(stripHTML(s.v||''))}</span></div>`).join('')||'<div style="color:var(--txt3);font-size:.76rem;padding:8px 0">No scenes yet</div>'}`;
+  }else if(tab==='locs'){
+    const lm={};
+    allLines.filter(l=>l.t==='scene-heading').forEach(l=>{
+      const raw=stripHTML(l.v||'').toUpperCase();
+      const m=raw.match(/^(?:INT\.|EXT\.|I\/E\.|INT\.\/EXT\.)\s*(.+?)\s*(?:-|$)/);
+      const loc=m?m[1].trim():raw;
+      if(loc)lm[loc]=(lm[loc]||0)+1;
+    });
+    const sl=Object.entries(lm).sort((a,b)=>b[1]-a[1]);
+    bd.innerHTML=`<div class="st-card" style="margin-bottom:12px"><div class="st-lbl">UNIQUE LOCATIONS</div><div class="st-val">${sl.length}</div></div>
+      ${sl.map(([l,c])=>`<div class="st-row"><span class="st-rl">${esc(l)}</span><span class="st-rv">${c}×</span></div>`).join('')||'<div style="color:var(--txt3);font-size:.76rem;padding:8px 0">No locations</div>'}`;
+  }else if(tab==='chars'){
+    const cm={};
+    allLines.filter(l=>l.t==='character').forEach(l=>{
+      const n=stripHTML(l.v||'').toUpperCase().trim();if(n)cm[n]=(cm[n]||0)+1;
+    });
+    const sc=Object.entries(cm).sort((a,b)=>b[1]-a[1]);
+    const mx=sc[0]?sc[0][1]:1;
+    bd.innerHTML=`<div class="st-card" style="margin-bottom:12px"><div class="st-lbl">CHARACTERS</div><div class="st-val">${sc.length}</div></div>
+      ${sc.map(([n,c])=>`<div class="ch-card"><div class="ch-name">${esc(n)}</div><div class="ch-bar"><div class="ch-fill" style="width:${Math.round(c/mx*100)}%"></div></div><div class="ch-cnt">${c} line${c!==1?'s':''}</div></div>`).join('')||'<div style="color:var(--txt3);font-size:.76rem;padding:8px 0">No characters</div>'}`;
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   TEMPLATES
+═══════════════════════════════════════════════════ */
+const TMPLS={
+  feature:{syn:'A [protagonist] must [goal] before [stakes].',pages:[[{t:'scene-heading',v:'FADE IN:'},{t:'scene-heading',v:'INT. LOCATION - DAY'},{t:'action',v:'Opening description.'},{t:'character',v:'CHARACTER'},{t:'dialogue',v:'First line.'}]]},
+  tv30:{syn:'Episode: [character] faces [problem].',pages:[[{t:'scene-heading',v:'TEASER'},{t:'scene-heading',v:'INT. MAIN SET - DAY'},{t:'action',v:'Cold open.'},{t:'transition',v:'END OF TEASER'}]]},
+  tv60:{syn:'Pilot — establish world and characters.',pages:[[{t:'scene-heading',v:'COLD OPEN'},{t:'scene-heading',v:'INT. LOCATION - NIGHT'},{t:'action',v:'Cold open scene.'}]]},
+  short:{syn:'A short film about [character].',pages:[[{t:'scene-heading',v:'FADE IN:'},{t:'scene-heading',v:'EXT. LOCATION - DAY'},{t:'action',v:'Opening.'}]]},
+  doc:{syn:'A documentary exploring [subject].',pages:[[{t:'scene-heading',v:'INT. INTERVIEW SET - DAY'},{t:'action',v:'Subject on camera.'},{t:'character',v:'SUBJECT (V.O.)'},{t:'dialogue',v:'Opening statement.'}]]},
+  blank:{syn:'',pages:[[{t:'scene-heading',v:''}]]}
+};
+function installPWA(){
+  if(deferredInstallPrompt){
+    deferredInstallPrompt.prompt();
+    deferredInstallPrompt.userChoice.then(r=>{
+      if(r.outcome==='accepted')toast('Installing…','ok');
+      deferredInstallPrompt=null;
+    });
+  }else{
+    toast('Open in browser to install','ok');
+  }
+}
+function openTmpl(){
+  // Works from project list (no CID) or inside a project
+  openMod('m-tmpl');
+}
+function applyTmpl(name){
+  closeMod('m-tmpl');
+  const t=TMPLS[name];if(!t)return;
+  if(!CID){
+    // Called from project list — create a new project with this template
+    const tnames={'feature':'Feature Film','tv30':'TV 30 Min','tv60':'TV 60 Min','short':'Short Film','doc':'Documentary','blank':'Blank Script'};
+    const title=tnames[name]||'New Script';
+    const id='p'+Date.now();
+    projects[id]={
+      id,title,
+      tp:{title:title.toUpperCase(),by:'Written by',author:'',based:'',contact:''},
+      syn:t.syn||'',treat:'',
+      pages:t.pages.map(pls=>({lines:pls})),
+      font:"'Courier Prime',monospace",fsize:'12pt',fmt:'us',
+      chars:[],createdAt:Date.now(),updatedAt:Date.now()
+    };
+    saveProjDB();
+    toast(title+' created','ok');
+    openProject(id);
+    return;
+  }
+  // Applied inside an open project
+  if(!projects[CID])return;
+  if(t.syn&&!projects[CID].syn)projects[CID].syn=t.syn;
+  const pv=document.getElementById('sp-pv');
+  if(pv){
+    pv.innerHTML='';
+    let pgNum=1;
+    t.pages.forEach((pgLines,pi)=>{
+      if(pi>0)pv.appendChild(mkBreak(++pgNum));
+      pgLines.forEach(l=>pv.appendChild(mkLine(l.t,l.v||'')));
+    });
+    pv.querySelector('.sln')?.focus();
+    updatePgCounter();updStatus();
+  }else{
+    projects[CID].pages=t.pages.map(pls=>({lines:pls}));
+  }
+  saveNow();toast('Template applied','ok');
+}
+
+/* ═══════════════════════════════════════════════════
+   SAVE — fixed: captures ALL open sections
+═══════════════════════════════════════════════════ */
+function trigAS(){clearTimeout(_asT);_asT=setTimeout(saveNow,2000)}
+function saveNow(){
+  if(!CID||!projects[CID]||!CU)return;
+  const p=projects[CID];
+
+  // Title page
+  const tpFields={title:'tp-tt',by:'tp-by',author:'tp-au',based:'tp-ba',contact:'tp-ct'};
+  if(!p.tp)p.tp={};
+  Object.entries(tpFields).forEach(([k,id])=>{const el=document.getElementById(id);if(el)p.tp[k]=el.value});
+
+  // Sync title
+  const st=document.getElementById('struct-title');
+  if(st)p.title=st.value.trim()||'Untitled Script';
+  const tt=document.getElementById('tp-tt');
+  if(tt&&tt.value)p.title=p.title||tt.value;
+
+  // Synopsis / Treatment
+  const synEl=document.getElementById('prose-syn');
+  const treatEl=document.getElementById('prose-treat');
+  if(synEl)p.syn=synEl.value;
+  if(treatEl)p.treat=treatEl.value;
+
+  // Screenplay — save all lines flat; page breaks are re-derived on load
+  const pv=document.getElementById('sp-pv');
+  if(pv){
+    const lines=[];
+    const _sv=s=>s.replace(/<span[^>]*class="hl-match[^"]*"[^>]*>([\s\S]*?)<\/span>/g,'$1');
+    pv.querySelectorAll('.sln').forEach(ln=>{const obj={t:ln.dataset.t,v:_sv(ln.innerHTML)};if(ln.dataset.note)obj.note=ln.dataset.note;lines.push(obj);});
+    p.pages=lines.length?[{lines}]:[{lines:[{t:'scene-heading',v:''}]}];
+  }
+
+  p.font=curFont;p.fsize=curFontSize;p.fmt=pgFmt;
+  p.updatedAt=Date.now();
+  saveProjDB();
+  flashSaved();
+}
+function syncTitleField(){
+  const el=document.getElementById('tp-tt');
+  if(!el)return;
+  const st=document.getElementById('struct-title');
+  if(st)st.value=el.value||'Untitled Script';
+  onTitleChange();
+}
+
+/* ═══════════════════════════════════════════════════
+   EXPORT  — fixed: uses saved data + fallback to DOM
+═══════════════════════════════════════════════════ */
+function openExport(){saveNow();openMod('m-export')}
+function doExport(fmt){
+  closeMod('m-export');
+  if(!CID||!projects[CID]){toast('No script open','err');return}
+  const p=projects[CID];
+  const title=(p.title||'script').replace(/[^\w\s-]/g,'').trim()||'script';
+  if(fmt==='pdf'){printPDF(p);return}
+  const fns={'txt':[toTXT(p),'.txt','text/plain'],'fountain':[toFountain(p),'.fountain','text/plain'],'fdx':[toFDX(p),'.fdx','application/xml'],'html':[toHTML(p),'.html','text/html']};
+  const [content,ext,mime]=fns[fmt]||[toTXT(p),'.txt','text/plain'];
+  dl(content,title+ext,mime);
+  toast('Exported as '+fmt.toUpperCase(),'ok');
+}
+function getPageLines(){
+  // Return all lines from the flat flowing doc — split into pages by pg-break position
+  const pv=document.getElementById('sp-pv');
+  const pages=[];
+  let page=[];
+  const nodes=pv?[...pv.childNodes]
+    :(projects[CID]&&projects[CID].pages?
+        projects[CID].pages.flatMap(pg=>pg.lines||[]).map(l=>({_stored:true,t:l.t,v:l.v}))
+        :[]);
+  nodes.forEach(n=>{
+    if(!pv){// stored fallback
+      page.push({t:n.t,v:stripHTML(n.v||''),html:n.v||''});
+      return;
+    }
+    if(n.classList&&n.classList.contains('pg-break')){
+      pages.push(page);page=[];
+    }else if(n.classList&&n.classList.contains('sln')){
+      page.push({t:n.dataset.t,v:n.textContent,html:n.innerHTML});
+    }
+  });
+  if(page.length)pages.push(page);
+  if(!pages.length)pages.push([]);
+  return pages;
+}
+
+function toTXT(p){
+  const tp=p.tp||{};
+  let o='\n\n\n\n\n          '+(tp.title||'UNTITLED').toUpperCase()+'\n\n          '+(tp.by||'Written by')+'\n          '+(tp.author||'')+'\n\n';
+  if(p.syn)o+='\n--- SYNOPSIS ---\n\n'+p.syn+'\n\n';
+  if(p.treat)o+='\n--- TREATMENT ---\n\n'+p.treat+'\n\n';
+  getPageLines().forEach((lines,pi)=>{
+    o+='\n--- Page '+(pi+1)+' ---\n\n';
+    lines.forEach(l=>{
+      const txt=l.v||'';
+      if(l.t==='scene-heading')o+='\n'+txt.toUpperCase()+'\n\n';
+      else if(l.t==='character')o+='                    '+txt.toUpperCase()+'\n';
+      else if(l.t==='dialogue')o+='          '+txt+'\n';
+      else if(l.t==='parenthetical')o+='               '+txt+'\n';
+      else if(l.t==='transition')o+='                                        '+txt.toUpperCase()+'\n\n';
+      else o+=txt+'\n';
+    });
+  });
+  return o;
+}
+function toFountain(p){
+  const tp=p.tp||{};
+  let o=`Title: ${tp.title||'Untitled'}\nCredit: ${tp.by||'Written by'}\nAuthor: ${tp.author||''}\n\n===\n\n`;
+  if(p.syn)o+='= '+p.syn.split('\n').join('\n= ')+'\n\n';
+  getPageLines().forEach(lines=>{
+    lines.forEach(l=>{
+      const txt=l.v||'';
+      if(l.t==='scene-heading')o+=txt.toUpperCase()+'\n\n';
+      else if(l.t==='character')o+='@'+txt+'\n';
+      else if(l.t==='dialogue')o+=txt+'\n\n';
+      else if(l.t==='parenthetical')o+=txt+'\n';
+      else if(l.t==='transition')o+='> '+txt+'\n\n';
+      else o+=txt+'\n\n';
+    });
+  });
+  return o;
+}
+function toFDX(p){
+  const map={'scene-heading':'Scene Heading','action':'Action','character':'Character','dialogue':'Dialogue','parenthetical':'Parenthetical','transition':'Transition','shot':'Shot'};
+  let paras='';
+  getPageLines().forEach(lines=>{
+    lines.forEach(l=>{
+      const ft=map[l.t]||'Action';
+      paras+=`  <Paragraph Type="${ft}"><Text>${escXML(l.v||'')}</Text></Paragraph>\n`;
+    });
+  });
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<FinalDraft DocumentType="Script" Template="No" Version="1">\n<Content>\n${paras}</Content>\n</FinalDraft>`;
+}
+function toHTML(p){
+  const tp=p.tp||{};const fmt=p.fmt||'us';
+  const isA4=fmt==='a4';
+  let body=`<div class="page tp"><div class="tp-mn"><div class="tp-t">${esc(tp.title||'UNTITLED')}</div><div class="tp-by">${esc(tp.by||'Written by')}</div><div class="tp-au">${esc(tp.author||'')}</div>${tp.based?`<div class="tp-ba">${esc(tp.based)}</div>`:''}</div><div class="tp-ct">${esc(tp.contact||'').replace(/\n/g,'<br>')}</div></div>`;
+  if(p.syn)body+=`<div class="page"><div class="sec-h">SYNOPSIS</div><div class="prose">${esc(p.syn).replace(/\n/g,'<br>')}</div></div>`;
+  if(p.treat)body+=`<div class="page"><div class="sec-h">TREATMENT</div><div class="prose">${esc(p.treat).replace(/\n/g,'<br>')}</div></div>`;
+  getPageLines().forEach((lines,pi)=>{
+    body+=`<div class="page">${pi>0?`<div class="pn">${pi+1}.</div>`:''}`;
+    lines.forEach(l=>body+=`<div class="${l.t}">${l.html||esc(l.v||'')}</div>`);
+    body+='</div>';
+  });
+  const [pw,ph,ml,mr,mt,mb]=isA4
+    ?['210mm','297mm','32mm','25mm','25mm','25mm']
+    :['8.5in','11in','1.5in','1in','1in','1in'];
+  const [ci,dl,dr,pl,pr]=isA4
+    ?['55mm','22mm','26mm','40mm','40mm']
+    :['2.2in','0.9in','1in','1.5in','1.5in'];
+  return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${esc(p.title||'Script')}</title>
+
+<style>
+@page{size:${pw} ${ph};margin:0}*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Courier Prime','Courier New',monospace;font-size:12pt;background:#ccc;padding:20px}
+.page{background:#fff;width:${pw};min-height:${ph};padding:${mt} ${mr} ${mb} ${ml};position:relative;margin:0 auto 20px;page-break-after:always;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.tp{display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center}
+.tp-mn{display:flex;flex-direction:column;align-items:center;gap:12px;margin:auto}
+.tp-t{font-size:18pt;font-weight:bold;text-decoration:underline;text-transform:uppercase}
+.tp-by,.tp-au{font-size:12pt}.tp-ba{font-size:11pt;color:#555}
+.tp-ct{font-size:10pt;text-align:left;align-self:flex-start;line-height:1.6;margin-top:auto}
+.sec-h{text-align:center;font-size:14pt;font-weight:bold;text-transform:uppercase;margin-bottom:24px}
+.prose{font-size:12pt;line-height:1.8}
+.pn{position:absolute;top:0.5in;right:${mr};font-size:11pt;color:#777}
+.scene-heading{font-weight:bold;text-transform:uppercase;margin:14px 0 6px;line-height:1}
+.action{margin:4px 0;line-height:1}
+.character{padding-left:${ci};text-transform:uppercase;margin-top:10px;line-height:1}
+.dialogue{padding-left:${dl};padding-right:${dr};margin-bottom:8px;line-height:1}
+.parenthetical{padding-left:${pl};padding-right:${pr};line-height:1}
+.transition{text-transform:uppercase;text-align:right;margin:8px 0;line-height:1}
+.shot{font-weight:600;text-transform:uppercase;margin:8px 0 4px;line-height:1}
+@media print{body{background:#fff;padding:0}.page{box-shadow:none;margin:0;page-break-after:always}}
+</style></head><body>${body}</body></html>`;
+}
+function printPDF(p){
+  // Download the HTML as a file — user opens it and prints to PDF
+  // No popup required
+  const title=(p.title||'script').replace(/[^\w\s-]/g,'').trim()||'script';
+  dl(toHTML(p),title+'.html','text/html');
+  toast('HTML downloaded — open & print to PDF','ok');
+}
+
+/* ═══════════════════════════════════════════════════
+   SCENE NAVIGATOR
+═══════════════════════════════════════════════════ */
+function toggleSceneNav(force){
+  const nav=document.getElementById('scene-nav');
+  if(!nav)return;
+  const open=typeof force==='boolean'?force:!nav.classList.contains('on');
+  nav.classList.toggle('on',open);
+  if(open)buildSceneList();
+}
+function buildSceneList(){
+  const list=document.getElementById('sn-list');if(!list)return;
+  const pv=document.getElementById('sp-pv');if(!pv)return;
+  list.innerHTML='';
+  const lines=[...pv.querySelectorAll('.sln[data-t="scene-heading"]')];
+  if(!lines.length){list.innerHTML='<div class="sn-empty">No scenes yet.<br>Start with INT. or EXT.</div>';return;}
+  lines.forEach((el,i)=>{
+    const d=document.createElement('div');d.className='sn-item';
+    d.innerHTML=`<div class="sn-num">SCENE ${i+1}</div><div class="sn-txt">${esc(el.textContent||'...')}</div>`;
+    d.onclick=()=>{
+      toggleSceneNav(false);
+      setTimeout(()=>{el.scrollIntoView({behavior:'smooth',block:'center'});el.focus();cursorEnd(el);},150);
+    };
+    list.appendChild(d);
+  });
+}
+
+/* ═══════════════════════════════════════════════════
+   NIGHT MODE
+═══════════════════════════════════════════════════ */
+let nightMode=false;
+function toggleNight(){
+  nightMode=!nightMode;
+  const pv=document.getElementById('sp-pv');
+  if(pv)pv.classList.toggle('night',nightMode);
+  const btn=document.getElementById('etb-night');
+  if(btn)btn.classList.toggle('on',nightMode);
+  document.body.classList.toggle('night-ui',nightMode);
+}
+
+/* ═══════════════════════════════════════════════════
+   TIPS PANEL
+═══════════════════════════════════════════════════ */
+function toggleTips(force){
+  const p=document.getElementById('tips-panel');if(!p)return;
+  const open=typeof force==='boolean'?force:!p.classList.contains('on');
+  p.classList.toggle('on',open);
+}
+
+/* ═══════════════════════════════════════════════════
+   FIND & REPLACE
+═══════════════════════════════════════════════════ */
+let findMatches=[],findIdx=0;
+function openFind(){
+  const fp=document.getElementById('find-panel');if(!fp)return;
+  fp.classList.add('on');
+  setTimeout(()=>document.getElementById('fp-find')?.focus(),80);
+}
+function closeFind(){
+  document.getElementById('find-panel')?.classList.remove('on');
+  clearHighlights();
+  document.getElementById('fp-count').textContent='';
+}
+function fpKey(e){
+  if(e.key==='Escape'){closeFind();return}
+  if(e.key==='Enter'){e.shiftKey?findPrev():findNext();}
+}
+function clearHighlights(){
+  findMatches=[];findIdx=0;
+  const pv=document.getElementById('sp-pv');if(!pv)return;
+  pv.querySelectorAll('.sln').forEach(line=>{
+    if(line.querySelector('.hl-match')){
+      // Preserve innerHTML structure but strip highlight spans
+      line.innerHTML=line.innerHTML.replace(/<span[^>]*class="hl-match[^"]*"[^>]*>([\s\S]*?)<\/span>/g,'$1');
+    }
+  });
+  findMatches=[];findIdx=0;
+}
+function doFind(){
+  clearHighlights();
+  const q=document.getElementById('fp-find')?.value||'';
+  const cnt=document.getElementById('fp-count');
+  if(!q){if(cnt)cnt.textContent='';return}
+  const caseSens=document.getElementById('fp-case')?.checked;
+  const wholeWord=document.getElementById('fp-whole')?.checked;
+  const pv=document.getElementById('sp-pv');if(!pv)return;
+  const lines=[...pv.querySelectorAll('.sln')];
+  findMatches=[];
+  let escaped=q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  if(wholeWord)escaped='\\b'+escaped+'\\b';
+  let re;try{re=new RegExp(escaped,caseSens?'g':'gi');}catch{if(cnt)cnt.textContent='!regex';return}
+  lines.forEach(line=>{
+    const txt=line.textContent;
+    re.lastIndex=0;
+    let m,parts=[],last=0;
+    while((m=re.exec(txt))!==null){
+      if(m.index>last)parts.push(document.createTextNode(txt.slice(last,m.index)));
+      const span=document.createElement('span');span.className='hl-match';span.textContent=m[0];
+      parts.push(span);findMatches.push({span,line,origText:txt});last=m.index+m[0].length;
+    }
+    if(parts.length){
+      if(last<txt.length)parts.push(document.createTextNode(txt.slice(last)));
+      // Replace content safely - detach/reattach to avoid losing dataset
+      while(line.firstChild)line.removeChild(line.firstChild);
+      parts.forEach(p=>line.appendChild(p));
+    }
+  });
+  if(cnt)cnt.textContent=findMatches.length?`1/${findMatches.length}`:'0';
+  if(findMatches.length){findIdx=0;scrollToMatch();}
+}
+function scrollToMatch(){
+  findMatches.forEach((m,i)=>m.span.classList.toggle('current',i===findIdx));
+  if(findMatches[findIdx])findMatches[findIdx].span.scrollIntoView({behavior:'smooth',block:'center'});
+  const cnt=document.getElementById('fp-count');
+  if(cnt)cnt.textContent=`${findIdx+1}/${findMatches.length}`;
+}
+
+function findNext(){if(!findMatches.length){doFind();return;}findIdx=(findIdx+1)%findMatches.length;scrollToMatch();}
+function findPrev(){if(!findMatches.length){doFind();return;}findIdx=(findIdx-1+findMatches.length)%findMatches.length;scrollToMatch();}
+function doReplace(){
+  if(!findMatches.length)return;
+  const rep=document.getElementById('fp-rep')?.value||'';
+  const cur=findMatches[findIdx];if(!cur)return;
+  const txt=document.createTextNode(rep);
+  cur.span.parentNode.replaceChild(txt,cur.span);
+  // normalize line
+  cur.line.normalize();
+  trigAS();updStatus();doFind();
+}
+function doReplaceAll(){
+  const rep=document.getElementById('fp-rep')?.value||'';
+  const count=findMatches.length;
+  [...findMatches].forEach(m=>{
+    const txt=document.createTextNode(rep);
+    if(m.span.parentNode)m.span.parentNode.replaceChild(txt,m.span);
+  });
+  document.querySelectorAll('.sln').forEach(l=>l.normalize());
+  trigAS();updStatus();doFind();
+  toast(`Replaced ${count} match${count!==1?'es':''}`, 'ok');
+}
+
+/* ═══════════════════════════════════════════════════
+   CONTEXT MENU
+═══════════════════════════════════════════════════ */
+function showCtx(e,el){
+  e.preventDefault();e.stopPropagation();
+  focusLine=el;el.focus();
+  const cm=document.getElementById('ctx');if(!cm)return;
+  cm.classList.add('on');
+  const x=Math.min(e.clientX||e.touches?.[0]?.clientX||0,window.innerWidth-175);
+  const y=Math.min(e.clientY||e.touches?.[0]?.clientY||0,window.innerHeight-230);
+  cm.style.left=Math.max(0,x)+'px';cm.style.top=Math.max(0,y)+'px';
+}
+function hideCtx(){document.getElementById('ctx')?.classList.remove('on')}
+function ctxSetType(t){if(focusLine)setType(focusLine,t);hideCtx();}
+function ctxDelLine(){if(focusLine)delLine(focusLine);hideCtx();}
+function ctxDupLine(){
+  if(!focusLine)return;
+  const pv=document.getElementById('sp-pv');if(!pv)return;
+  const nl=mkLine(focusLine.dataset.t,focusLine.innerHTML);
+  const sib=focusLine.nextSibling;
+  if(sib)pv.insertBefore(nl,sib);else pv.appendChild(nl);
+  nl.focus();cursorEnd(nl);hideCtx();trigAS();
+}
+function ctxAddNote(){
+  if(!focusLine)return;
+  const note=prompt('Note for this line:',focusLine.dataset.note||'');
+  if(note===null)return;
+  if(note)focusLine.dataset.note=note;
+  else delete focusLine.dataset.note;
+  hideCtx();trigAS();
+}
+
+/* ═══════════════════════════════════════════════════
+   DROPDOWN / MODALS
+═══════════════════════════════════════════════════ */
+function toggleDD(v){
+  const dd=document.getElementById('av-dd');
+  typeof v==='boolean'?dd.classList.toggle('on',v):dd.classList.toggle('on');
+}
+function openMod(id){document.getElementById(id).classList.add('on')}
+function closeMod(id){document.getElementById(id).classList.remove('on')}
+function openSettings(){toggleDD(false);setTimeout(()=>openMod('m-settings'),60)}
+function saveSettings(){
+  // Settings are saved inline (pw, fmt, etc.) — this is a no-op close
+  closeMod('m-settings');toast('Settings saved','ok');
+}
+document.querySelectorAll('.mbg').forEach(el=>el.addEventListener('click',e=>{if(e.target===el)closeMod(el.id)}));
+
+/* ═══════════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════════ */
+function toast(msg,type='ok'){
+  const w=document.getElementById('tw');
+  const t=document.createElement('div');t.className='toast '+type;
+  const ic=type==='ok'
+    ?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>'
+    :'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
+  t.innerHTML=ic+esc(msg);w.appendChild(t);setTimeout(()=>t.remove(),3400);
+}
+
+/* ═══════════════════════════════════════════════════
+   HELPERS
+═══════════════════════════════════════════════════ */
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function escXML(s){return esc(s).replace(/'/g,'&apos;')}
+function stripHTML(s){return String(s||'').replace(/<[^>]*>/g,'')}
+function fmtDate(ts){return ts?new Date(ts).toLocaleDateString():'—'}
+function timeAgo(ts){
+  if(!ts)return'just now';const d=Date.now()-ts;
+  if(d<60000)return'just now';if(d<3600000)return Math.floor(d/60000)+'m ago';
+  if(d<86400000)return Math.floor(d/3600000)+'h ago';return Math.floor(d/86400000)+'d ago';
+}
+function cursorEnd(el){
+  try{const r=document.createRange(),s=window.getSelection();r.selectNodeContents(el);r.collapse(false);s.removeAllRanges();s.addRange(r)}catch{}
+}
+function arTA(el){el.style.height='auto';el.style.height=el.scrollHeight+'px'}
+function dl(content,filename,mime){
+  const b=new Blob([content],{type:mime});const u=URL.createObjectURL(b);
+  const a=document.createElement('a');a.href=u;a.download=filename;
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(u),1000);
+}
+
+/* ═══════════════════════════════════════════════════
+   GLOBAL EVENTS
+═══════════════════════════════════════════════════ */
+document.addEventListener('click',e=>{
+  if(!e.target.closest('#av-btn')&&!e.target.closest('#av-dd'))toggleDD(false);
+  if(!e.target.closest('#sg')&&!e.target.classList.contains('sln'))hideSg();
+  if(!e.target.closest('#ctx'))hideCtx();
+  if(!e.target.closest('#scene-nav')&&!e.target.closest('[title="Scene Navigator"]'))toggleSceneNav(false);
+});
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key==='s'){
+    const a=document.querySelector('.scr.on');
+    if(a&&a.id!=='scr-auth'){e.preventDefault();saveNow();toast('Saved ✓','ok')}
+  }
+  if(e.key==='Escape'){hideSg();toggleDD(false);closeFind();toggleTips(false);toggleSceneNav(false);hideCtx();}
+});
+document.addEventListener('selectionchange',()=>{
+  if(document.activeElement?.classList.contains('sln'))updFmt();
+});
+
+window.addEventListener('online',()=>{document.getElementById('offpill').style.display='none'});
+window.addEventListener('offline',()=>{document.getElementById('offpill').style.display='block'});
+if(!navigator.onLine)document.getElementById('offpill').style.display='block';
+</script>
+</body>
+</html>
